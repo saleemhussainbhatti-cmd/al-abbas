@@ -107,6 +107,14 @@ h2{font-size:1.05rem;margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font
   .print-target td:first-child,.print-target td.num,.print-target th{white-space:nowrap;}
   .print-target td:nth-child(2){min-width:55mm;}
   .print-target tbody tr:last-child td{white-space:normal;}
+  /* Urdu: the screen sizes (bigger font, wide padding, tall lines) must not spill off the A4 page */
+  body.lang-ur .print-target table{font-size:8.5pt !important;width:100% !important;table-layout:auto;}
+  body.lang-ur .print-target th, body.lang-ur .print-target td{padding:2px 4px !important;line-height:1.5 !important;font-size:8.5pt !important;}
+  body.lang-ur .print-target th{font-size:8pt !important;white-space:normal !important;}
+  body.lang-ur .print-target td:nth-child(2){min-width:0 !important;}
+  body.lang-ur .print-target td.num, body.lang-ur .print-target .num{font-family:Arial,Helvetica,sans-serif !important;font-size:8pt !important;}
+  body.lang-ur .print-target h2{font-size:12pt !important;line-height:1.6 !important;}
+  body.lang-ur .print-head{font-family:'Noto Naskh Arabic',Arial,sans-serif;}
   .print-only{display:block !important;}
   .no-print{display:none !important;}
   .plink{color:#000 !important;text-decoration:none !important;font-weight:400 !important;}
