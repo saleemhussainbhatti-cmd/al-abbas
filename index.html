@@ -339,7 +339,9 @@ tr.ptot td{border-top:2px solid var(--accent);}
 .symsg{font-size:.9rem;min-height:1.2em;}
 .symsg.ok{color:var(--green,#3fb27f);} .symsg.err{color:var(--red,#e5484d);}
 @media (max-width:640px){ header.top{flex-direction:column;align-items:flex-start;} header.top > div:last-child{align-items:flex-start !important;} #langsw{justify-content:flex-start;} }
-@media print{ #syncBtn,#userBtn,#logoutBtn{display:none;} }
+@media print{ #syncBtn,#userBtn,#logoutBtn,#cloudBtn,#newDataBar{display:none;} }
+.cloudst{font-size:.75rem;} .cloudst.warn{color:#b45309;border-color:#f59e0b;}
+.newdata{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink,#0d1b2e);color:#fff;padding:8px 10px 8px 16px;border-radius:24px;display:flex;gap:10px;align-items:center;z-index:8000;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:.85rem;}
 .authgate{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px;overflow:auto;}
 .authbox{width:100%;max-width:380px;padding:22px 22px 18px;position:relative;}
 .authbox form{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
@@ -422,12 +424,11 @@ function ensureShape(){
   // change already booked their commission on the sale date — keep them that way.
   if(!DB.commSettle){ DB.sales.forEach(x=>{ const p=DB.purchases.find(l=>l.id===x.batchId); if(p && p.deal==='Commission') x.commAtSale=true; }); DB.commSettle=1; }
 }
-function save(force){ try{ ensureShape(); ensureCodes(); assignVNos(); const js=JSON.stringify(DB); const changed = js!==localStorage.getItem(KEY); if(changed && !force && CUR_USER && auSecPerm()!=='edit'){ auBlockSave(); return; } localStorage.setItem(KEY, js); if(changed && typeof syMarkDirty==='function') syMarkDirty(); }catch(e){ alert('Could not save: '+e.message);} }
+function save(force){ try{ ensureShape(); ensureCodes(); assignVNos(); const js=JSON.stringify(DB); const changed = js!==localStorage.getItem(KEY); if(changed && !force && CUR_USER && auSecPerm()!=='edit'){ auBlockSave(); return; } localStorage.setItem(KEY, js); if(changed && typeof clSchedule==='function') clSchedule(); }catch(e){ alert('Could not save: '+e.message);} }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* ===== v81: Google Drive sync + installable app ===== */
 const GDRIVE_CLIENT_ID = '539264462945-2pmcp9t6sgug8eta3c21ba77vso0vaka.apps.googleusercontent.com';
 const GD_FILE = 'al-abbas-data.json', GD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata openid email';
-const OWNER_EMAIL = 'saleem358@gmail.com';   // the only Google account allowed to set up the admin
 const SYK = {dirty:'al_sync_dirty', last:'al_sync_last', drv:'al_sync_drivemod', tok:'al_sync_tok'};
 function syGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function sySet(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
@@ -555,120 +556,254 @@ ur:{ signIn:'سائن ان', user:'یوزر نیم', pass:'پاس ورڈ', pass2
   usersHint:'ایڈمن سب کچھ کر سکتا ہے۔ محدود یوزر کے لیے رسائی دبائیں اور ہر حصے کے لیے چنیں: رسائی نہیں، صرف دیکھ سکے، یا اندراج و تبدیلی۔ حذف، بیک اپ بحالی، ڈیٹا صاف کرنا اور یوزر سنبھالنا صرف ایڈمن کا کام ہے۔ یوزرز ☁ سنک سے دوسری ڈیوائسز پر جاتے ہیں — یوزر شامل یا تبدیل کرنے کے بعد سنک دبائیں۔',
   reSignIn:'یوزر اکاؤنٹس گوگل ڈرائیو سے اپ ڈیٹ ہوئے۔ دوبارہ سائن ان کریں۔', noCrypto:'یہ براؤزر پاس ورڈ محفوظ طریقے سے نہیں جانچ سکتا۔ ایپ کو https:// والے پتے سے کروم یا ایج میں کھولیں۔' }
 };
+Object.assign(AU.en, {
+  ownerBtn:'Owner: sign in with Google', orOwner:'Owner of the business?', loading:'Loading your data…',
+  notOwner:'This Google account is not the owner of this ledger.', noProfile:'This user has no access to the ledger. Ask the admin.',
+  netErr:'Could not reach the online database. Check the internet and try again.', popupBlocked:'The Google window was blocked. Allow pop-ups for this site and try again.',
+  stSaved:'Saved online', stSaving:'Saving…', stOffline:'Offline — will save when back online', stErr:'Not saved — will retry',
+  newData:'New entries from other users.', refresh:'🔄 Refresh', uploadQ:'The online database is empty.\n\nUpload the data on this device ({n}) so all users can see it?',
+  mergeQ:'This device has {n} entries that are not in the online database (from before it went online).\n\nAdd them to the online database?',
+  ownerName:'Owner', pwMin:'Password needs at least 6 characters.', nameMin:'User name needs at least 3 characters.',
+  pwOwner:'You sign in with Google, so there is no password to change here.', resetDone:'Password changed. Give the new password to the user.',
+  usersHint2:'Each user signs in on any phone or computer with the website link and the user name and password you set here. You (owner) sign in with Google. For each user tap 🔐 Access and choose for every section: No access, View only, or Enter & edit. Deleting, restoring a backup and resetting data are owner-only.' });
+Object.assign(AU.ur, {
+  ownerBtn:'مالک: گوگل سے سائن ان', orOwner:'کاروبار کے مالک ہیں؟', loading:'آپ کا ڈیٹا لوڈ ہو رہا ہے…',
+  notOwner:'یہ گوگل اکاؤنٹ اس کھاتے کا مالک نہیں۔', noProfile:'اس یوزر کو کھاتے تک رسائی نہیں۔ ایڈمن سے رابطہ کریں۔',
+  netErr:'آن لائن ڈیٹا بیس تک رسائی نہیں ہو سکی۔ انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔', popupBlocked:'گوگل کی ونڈو بلاک ہو گئی۔ اس سائٹ کے لیے پاپ اپ کی اجازت دیں اور دوبارہ کوشش کریں۔',
+  stSaved:'آن لائن محفوظ', stSaving:'محفوظ ہو رہا ہے…', stOffline:'آف لائن — انٹرنیٹ آنے پر محفوظ ہوگا', stErr:'محفوظ نہیں ہوا — دوبارہ کوشش ہوگی',
+  newData:'دوسرے یوزرز کے نئے اندراج۔', refresh:'🔄 تازہ کریں', uploadQ:'آن لائن ڈیٹا بیس خالی ہے۔\n\nاس ڈیوائس کا ڈیٹا ({n}) اپ لوڈ کریں تاکہ سب یوزرز دیکھ سکیں؟',
+  mergeQ:'اس ڈیوائس پر {n} اندراج ایسے ہیں جو آن لائن ڈیٹا بیس میں نہیں (آن لائن ہونے سے پہلے کے)۔\n\nانہیں آن لائن ڈیٹا بیس میں شامل کریں؟',
+  ownerName:'مالک', pwMin:'پاس ورڈ کم از کم 6 حروف کا ہو۔', nameMin:'یوزر نیم کم از کم 3 حروف کا ہو۔',
+  pwOwner:'آپ گوگل سے سائن ان کرتے ہیں، اس لیے یہاں بدلنے کو کوئی پاس ورڈ نہیں۔', resetDone:'پاس ورڈ بدل گیا۔ نیا پاس ورڈ یوزر کو دے دیں۔',
+  usersHint2:'ہر یوزر ویب سائٹ کے لنک اور یہاں دیے گئے یوزر نیم و پاس ورڈ سے کسی بھی فون یا کمپیوٹر پر سائن ان کرتا ہے۔ آپ (مالک) گوگل سے سائن ان کرتے ہیں۔ ہر یوزر کے لیے 🔐 رسائی دبائیں اور ہر حصے کے لیے چنیں: رسائی نہیں، صرف دیکھ سکے، یا اندراج و تبدیلی۔ حذف، بیک اپ بحالی اور ڈیٹا صاف کرنا صرف مالک کا کام ہے۔' });
 function at(k){ return (AU[LANG]||AU.en)[k] || AU.en[k] || k; }
-const AUK = {sess:'al_auth_sess', keep:'al_auth_keep'};
+
+/* ===== v85: online database (Firebase) ===== */
+const FB_CFG = { apiKey:'AIzaSyCB7QL2SS5hf2kNHwniKyYGBu8moFk9aio', authDomain:'al-abbas-ledger.firebaseapp.com', projectId:'al-abbas-ledger',
+  storageBucket:'al-abbas-ledger.firebasestorage.app', messagingSenderId:'539264462945', appId:'1:539264462945:web:baf2eb2c28097e350f3a20' };
+const OWNER_EMAIL = 'saleem358@gmail.com';
+const FB_VER = '10.14.1';
+const CL_B = 32, CL_CHUNK = 600000, CL_SKIP = new Set(['users']);
 let CUR_USER = null;
-function auUsers(){ if(!Array.isArray(DB.users)) DB.users=[]; return DB.users; }
+const CL = { fb:null, auth:null, db:null, base:{}, unsub:null, unsubProf:null, live:false, timer:null, pushing:false, again:false, state:'saved', newData:false };
+
+function clLoadSdk(){
+  if(window.firebase && firebase.firestore && firebase.auth) return Promise.resolve();
+  const one = n => new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${n}-compat.js`; s.onload=res; s.onerror=()=>rej(new Error(at('netErr'))); document.head.appendChild(s); });
+  return one('app').then(()=>Promise.all([one('auth'), one('firestore')]));
+}
+async function clInit(){
+  if(CL.auth) return;
+  await clLoadSdk();
+  CL.fb = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CFG);
+  CL.auth = firebase.auth(); CL.db = firebase.firestore();
+  try{ await CL.db.enablePersistence({synchronizeTabs:true}); }catch(e){}
+}
+function clEsc(n){ return encodeURIComponent(auNorm(n)).replace(/\./g,'%2E'); }
 function auNorm(n){ return String(n||'').trim().toLowerCase(); }
-function auFind(n){ const k=auNorm(n); return auUsers().find(u=>auNorm(u.name)===k); }
-function auB64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
-function auUnb64(s){ return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
-async function auHash(pw, saltB64){
-  const salt = saltB64 ? auUnb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:150000}, key, 256);
-  return {salt: auB64(salt), hash: auB64(bits)};
-}
-async function auCheck(u, pw){ if(!u || !u.salt) return false; const h = await auHash(pw, u.salt); return h.hash === u.hash; }
 function auIsAdmin(){ return !!(CUR_USER && CUR_USER.role==='admin'); }
-function auActiveAdmins(){ return auUsers().filter(u=>u.role==='admin' && !u.off); }
-/* sessions: tied to the user's current password, so a password change on any device signs the old sessions out */
-function auTok(u){ return JSON.stringify({id:u.id, h:String(u.hash).slice(0,16)}); }
-function auSetSession(u, keep){
-  try{ sessionStorage.setItem(AUK.sess, auTok(u)); }catch(e){}
-  try{ if(keep) localStorage.setItem(AUK.keep, JSON.stringify({t:auTok(u), exp:Date.now()+30*864e5})); else localStorage.removeItem(AUK.keep); }catch(e){}
-  CUR_USER = u;
-}
-function auFromTok(s){ try{ const o=JSON.parse(s); const u=auUsers().find(x=>x.id===o.id); return (u && !u.off && String(u.hash).slice(0,16)===o.h) ? u : null; }catch(e){ return null; } }
-function auRestore(){
-  let u=null; try{ u = auFromTok(sessionStorage.getItem(AUK.sess)); }catch(e){}
-  if(!u){ try{ const k=JSON.parse(localStorage.getItem(AUK.keep)||'null'); if(k && k.exp>Date.now()) u=auFromTok(k.t); }catch(e){} }
-  CUR_USER = u; return u;
-}
-function auLogout(){ CUR_USER=null; try{ sessionStorage.removeItem(AUK.sess); localStorage.removeItem(AUK.keep); }catch(e){} authStart(); }
+function auUsers(){ return []; }   // users now live online, not inside the ledger data
 function auLock(on){ const w=document.querySelector('.wrap'); if(w) w.style.display = on ? 'none' : ''; }
+
+/* ---------- data <-> online documents ---------- */
+function clHash(s){ let h=0; s=String(s); for(let i=0;i<s.length;i++) h=(h*31 + s.charCodeAt(i))|0; return Math.abs(h)%CL_B; }
+function clIsRecArr(v){ return Array.isArray(v) && v.every(r=>r && typeof r==='object' && !Array.isArray(r) && typeof r.id==='string' && r.id && r.id.indexOf('/')<0); }
+function clTarget(){ // the online documents that the current data should become
+  const T={};
+  Object.keys(DB).forEach(k=>{ if(CL_SKIP.has(k) || DB[k]===undefined) return; const v=DB[k];
+    if(clIsRecArr(v)){ v.forEach(r=>{ const d='a~'+k+'~'+clHash(r.id); (T[d]=T[d]||{t:'a',k,m:{}}).m[r.id]=JSON.stringify(r); }); }
+    else { const js=JSON.stringify(v); const n=Math.max(1,Math.ceil(js.length/CL_CHUNK));
+      for(let i=0;i<n;i++) T['v~'+k+'~'+i]={t:'v',k,i,n,r:js.slice(i*CL_CHUNK,(i+1)*CL_CHUNK)}; } });
+  return T;
+}
+function clParseDoc(id, data){ // online document -> base entry
+  if(id.startsWith('a~')){ const m={}; const o=JSON.parse(data.r||'{}'); Object.keys(o).forEach(x=>m[x]=JSON.stringify(o[x])); return {t:'a',k:data.k,m}; }
+  return {t:'v',k:data.k,i:data.i,n:data.n,r:data.r};
+}
+function clAssemble(base){ // all online documents -> a data object
+  const out={}, vparts={};
+  Object.keys(base).forEach(id=>{ const e=base[id];
+    if(e.t==='a'){ const arr=out[e.k]=Array.isArray(out[e.k])?out[e.k]:[]; Object.keys(e.m).forEach(x=>arr.push(JSON.parse(e.m[x]))); }
+    else (vparts[e.k]=vparts[e.k]||[]).push(e); });
+  Object.keys(out).forEach(k=>out[k].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0));
+  Object.keys(vparts).forEach(k=>{ const p=vparts[k].sort((a,b)=>a.i-b.i); if(p.length===p[0].n){ try{ out[k]=JSON.parse(p.map(x=>x.r).join('')); }catch(e){} } });
+  return out;
+}
+function clSetState(s){ CL.state=s; const b=document.getElementById('cloudBtn'); if(!b) return;
+  const map={saved:['☁ '+at('stSaved'),''], saving:['⏳ '+at('stSaving'),''], offline:['⚠ '+at('stOffline'),'warn'], err:['⚠ '+at('stErr'),'warn']};
+  b.textContent=map[s][0]; b.className='themesw cloudst '+map[s][1]; }
+function clCanWrite(){ return !!CUR_USER && (CUR_USER.role==='admin' || !!CUR_USER.canEdit); }
+function clSchedule(){ if(!CL.live) return; if(!clCanWrite()){ clSetState('saved'); return; } clearTimeout(CL.timer); CL.timer=setTimeout(clPush, 350); clSetState('saving'); }
+async function clPush(){
+  if(!CL.live) return;
+  if(CL.pushing){ CL.again=true; return; }
+  CL.pushing=true; CL.again=false;
+  try{
+    const T=clTarget(), B=CL.base, ops=[];
+    const ids=new Set([...Object.keys(T), ...Object.keys(B)]);
+    ids.forEach(id=>{ const t=T[id], b=B[id];
+      if(id.startsWith('a~')){ const up={}, del=[]; const tm=t?t.m:{}, bm=b?b.m:{};
+        Object.keys(tm).forEach(x=>{ if(tm[x]!==bm[x]) up[x]=tm[x]; }); Object.keys(bm).forEach(x=>{ if(!(x in tm)) del.push(x); });
+        if(Object.keys(up).length || del.length) ops.push({id, kind:'a', k:(t||b).k, up, del}); }
+      else { if(!t) ops.push({id, kind:'vdel'}); else if(!b || b.r!==t.r || b.n!==t.n) ops.push({id, kind:'v', t}); } });
+    if(!ops.length){ clSetState('saved'); return; }
+    const col=CL.db.collection('ledger');
+    for(let s=0;s<ops.length;s+=200){ const part=ops.slice(s,s+200);
+      const written = await CL.db.runTransaction(async tx=>{
+        const cur={}; for(const o of part) if(o.kind==='a'){ const snap=await tx.get(col.doc(o.id)); cur[o.id]=snap.exists? JSON.parse(snap.data().r||'{}') : {}; }
+        const res={};
+        for(const o of part){ const ref=col.doc(o.id);
+          if(o.kind==='a'){ const m=cur[o.id]; Object.keys(o.up).forEach(x=>m[x]=JSON.parse(o.up[x])); o.del.forEach(x=>delete m[x]);
+            if(Object.keys(m).length){ const d={k:o.k, b:+o.id.split('~').pop(), r:JSON.stringify(m)}; tx.set(ref,d); res[o.id]=d; } else { tx.delete(ref); res[o.id]=null; } }
+          else if(o.kind==='v'){ const d={k:o.t.k,i:o.t.i,n:o.t.n,r:o.t.r}; tx.set(ref,d); res[o.id]=d; }
+          else { tx.delete(ref); res[o.id]=null; } }
+        return res; });
+      Object.keys(written).forEach(id=>{ if(written[id]) CL.base[id]=clParseDoc(id, written[id]); else delete CL.base[id]; });
+    }
+    clSetState('saved');
+  }catch(e){ console.warn('save online failed', e); clSetState(navigator.onLine? 'err':'offline'); setTimeout(clSchedule, 15000); }
+  finally{ CL.pushing=false; if(CL.again) clSchedule(); }
+}
+window.addEventListener('online', ()=>{ if(CL.live && CL.state!=='saved') clSchedule(); });
+function clApplyRemote(id, entry){ // merge one changed online document into the open data, keeping object identity
+  const old=CL.base[id];
+  if(entry) CL.base[id]=entry; else delete CL.base[id];
+  if(id.startsWith('a~')){ const k=(entry||old).k; if(!Array.isArray(DB[k])) DB[k]=[];
+    const arr=DB[k], om=old?old.m:{}, nm=entry?entry.m:{};
+    Object.keys(nm).forEach(x=>{ if(nm[x]===om[x]) return; const rec=JSON.parse(nm[x]); const i=arr.findIndex(r=>r&&r.id===x);
+      if(i<0) arr.push(rec); else { const o=arr[i]; Object.keys(o).forEach(p=>delete o[p]); Object.assign(o, rec); } });
+    Object.keys(om).forEach(x=>{ if(x in nm) return; const i=arr.findIndex(r=>r&&r.id===x); if(i>=0) arr.splice(i,1); });
+  } else { const k=(entry||old).k; const v=clAssemble(Object.fromEntries(Object.entries(CL.base).filter(([d,e])=>e.t==='v'&&e.k===k)));
+    if(k in v) DB[k]=v[k]; }
+}
+function clListen(){
+  if(CL.unsub) CL.unsub();
+  CL.unsub = CL.db.collection('ledger').onSnapshot(snap=>{
+    let changed=false;
+    snap.docChanges().forEach(ch=>{ const id=ch.doc.id;
+      if(ch.type==='removed'){ if(CL.base[id]){ clApplyRemote(id,null); changed=true; } return; }
+      const e=clParseDoc(id, ch.doc.data()), b=CL.base[id];
+      if(b && JSON.stringify(b)===JSON.stringify(e)) return;
+      clApplyRemote(id,e); changed=true; });
+    if(changed){ ensureShape(); try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){} clRemoteNotice(); }
+  }, err=>{ console.warn(err); clSetState('offline'); });
+}
+function clBusy(){ const a=document.activeElement; return !!(document.querySelector('.symodal') || (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.closest('#view'))); }
+function clRemoteNotice(){
+  if(!clBusy()){ render(); return; }
+  let b=document.getElementById('newDataBar'); if(b) return;
+  b=document.createElement('div'); b.id='newDataBar'; b.className='newdata';
+  b.innerHTML=`<span>${at('newData')}</span><button class="btn sm" type="button">${at('refresh')}</button>`;
+  b.querySelector('button').onclick=()=>{ b.remove(); render(); };
+  document.body.appendChild(b);
+}
+function clCount(d){ return ['parties','purchases','sales','payments','expenses','journals','gl','transfers'].reduce((a,k)=>a+((d[k]||[]).length),0); }
+async function clStart(){ // after sign-in: load the online data, then listen for changes
+  CL.live=false; clSetState('saving');
+  const snap = await CL.db.collection('ledger').get();
+  CL.base={}; snap.forEach(d=>{ CL.base[d.id]=clParseDoc(d.id, d.data()); });
+  const cloud = clAssemble(CL.base);
+  let local=null; try{ local=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
+  const cloudEmpty = !Object.keys(CL.base).length;
+  if(cloudEmpty){
+    if(auIsAdmin() && local && clCount(local)>0 && confirm(at('uploadQ').replace('{n}', clCount(local)+' '+(LANG==='ur'?'اندراج':'entries')))){ DB=local; }
+    else DB={};
+  } else {
+    DB = cloud;
+    if(auIsAdmin() && local){ // entries that exist only on this device (made before going online)
+      let extra=0; const add={};
+      Object.keys(local).forEach(k=>{ if(CL_SKIP.has(k) || !clIsRecArr(local[k]) || !clIsRecArr(DB[k]||[])) return;
+        const have=new Set((DB[k]||[]).map(r=>r.id)); const xs=local[k].filter(r=>!have.has(r.id)); if(xs.length){ add[k]=xs; extra+=xs.length; } });
+      if(extra && confirm(at('mergeQ').replace('{n}', extra))) Object.keys(add).forEach(k=>{ DB[k]=(DB[k]||[]).concat(add[k]); });
+    }
+  }
+  delete DB.users; ensureShape(); try{ ensureCodes(); assignVNos(); }catch(e){}
+  try{ localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){}
+  CL.live=true; clListen(); clSchedule();
+}
+function clStop(){ CL.live=false; if(CL.unsub){ CL.unsub(); CL.unsub=null; } if(CL.unsubProf){ CL.unsubProf(); CL.unsubProf=null; } clearTimeout(CL.timer); CL.base={}; }
+
+/* ---------- signing in ---------- */
+async function clWhoAmI(u){ // Firebase user -> CUR_USER, or null with a reason
+  const email=String(u.email||'').toLowerCase();
+  if(email===OWNER_EMAIL && u.emailVerified!==false) return {uid:u.uid, name:(u.displayName||at('ownerName')), role:'admin', email};
+  if((u.providerData||[]).some(p=>p && p.providerId==='google.com')) return {err:at('notOwner')+' ('+email+')'};
+  const p = await CL.db.collection('users').doc(u.uid).get().catch(()=>null);
+  if(!p || !p.exists) return {err:at('noProfile')};
+  const d=p.data(); if(d.off) return {err:at('disabled')};
+  return {uid:u.uid, name:d.name, role:'staff', perms:d.perms||{}, canEdit:!!d.canEdit, email};
+}
+let AU_GATE_MSG='';
+let AU_STARTED=false;
 function authStart(){
-  ensureShape();
-  if(auUsers().length && auRestore()){ const g=document.getElementById('authGate'); if(g) g.remove(); auLock(false); applyLangChrome(); buildTabs(); if(auSecPerm()==='none'){ const f=auFirstTab(); if(f) active=f; } render(); return; }
-  CUR_USER=null; auLock(true); auGate();
+  if(AU_STARTED){ return; } AU_STARTED=true;
+  CUR_USER=null; auLock(true); auGate(at('loading'));
+  clInit().then(()=>{
+    CL.auth.onAuthStateChanged(async u=>{
+      if(!u){ clStop(); CUR_USER=null; auLock(true); auGate(AU_GATE_MSG); AU_GATE_MSG=''; return; }
+      if(CUR_USER && CUR_USER.uid===u.uid) return;
+      auGate(at('loading'));
+      try{
+        const me=await clWhoAmI(u);
+        if(me.err){ AU_GATE_MSG=me.err; await CL.auth.signOut(); return; }
+        CUR_USER=me;
+        if(me.role!=='admin') CL.unsubProf = CL.db.collection('users').doc(me.uid).onSnapshot(s=>{ const d=s.exists?s.data():null;
+          if(!d || d.off){ AU_GATE_MSG=at('disabled'); auLogout(); return; }
+          CUR_USER.perms=d.perms||{}; CUR_USER.canEdit=!!d.canEdit; CUR_USER.name=d.name; buildTabs(); if(auSecPerm()==='none'){ const f=auFirstTab(); if(f) active=f; } render(); });
+        await clStart();
+        const g=document.getElementById('authGate'); if(g) g.remove(); auLock(false);
+        active = TAB_IDS.find(id=>auPerm(id)==='edit') || auFirstTab() || 'Dashboard';
+        applyLangChrome(); buildTabs(); render(); clSetState(CL.state);
+      }catch(e){ console.warn(e); AU_GATE_MSG=at('netErr')+' ('+(e.code||e.message||e)+')'; CUR_USER=null; clStop(); auGate(AU_GATE_MSG); }
+    });
+  }).catch(e=>auGate(e.message||at('netErr')));
 }
-/* called after data is replaced (sync download / restore): re-check who is signed in */
-function authAfterData(){
-  const was = CUR_USER; auRestore();
-  if(!CUR_USER){ if(was) alert(at('reSignIn')); authStart(); }
-  else if(!document.getElementById('authGate')) applyLangChrome();
-  else authStart();
-}
-let AU_OWNER_OK=false;
-async function auOwnerCheck(setMsg){
-  setMsg(at('gWorking'),'');
-  const tok = await syToken();
-  const ui = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tok}})).json();
-  const email = String(ui.email||'').toLowerCase(), owner = email===OWNER_EMAIL;
-  const localEmpty = ['parties','purchases','sales','journals','payments','expenses','gl','transfers'].every(k=>!(DB[k]||[]).length);
-  if(localEmpty){ const f = await syFind(); if(f) await syDownload(f); }   // fresh device: bring data + users from Drive
-  if(auUsers().length){ AU_OWNER_OK=false; authStart(); return; }          // users came from Drive: normal sign-in
-  if(!owner){ SY_TOKEN=null; try{ sessionStorage.removeItem(SYK.tok); }catch(e){} setMsg(at('notOwner')+' ('+email+')','err'); return; }
-  AU_OWNER_OK=true; auGate(); const m=document.getElementById('auMsg'); if(m){ m.textContent=at('ownerOk'); m.className='symsg ok'; }
-}
-function auGate(){
+function authAfterData(){ if(CL.live) clSchedule(); render(); }
+async function auLogout(){ clStop(); CUR_USER=null; DB={}; ensureShape(); try{ localStorage.removeItem(KEY); }catch(e){}
+  try{ await CL.auth.signOut(); }catch(e){ auGate(AU_GATE_MSG); } }
+function auGate(msg){
   let g=document.getElementById('authGate'); if(g) g.remove();
   g=document.createElement('div'); g.id='authGate'; g.className='authgate';
-  const setup = !auUsers().length;
-  if(setup && !AU_OWNER_OK){
-    g.innerHTML = `<div class="authbox card">
-      <div class="authlang"><button type="button" data-l="en" class="${LANG==='en'?'on':''}">English</button><button type="button" data-l="ur" class="${LANG==='ur'?'on':''}">اردو</button></div>
-      <div class="authlogo">🔒</div><h1 class="authh">${esc(t('appTitle'))}</h1><h2>${at('lockTitle')}</h2>
-      <div class="empty" style="font-size:.85rem;margin-bottom:12px;">${at('lockHint')}</div>
-      <button class="btn" type="button" id="auG">${at('gSign')}</button><div id="auMsg" class="symsg" style="margin-top:10px;"></div></div>`;
-    document.body.appendChild(g);
-    g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(); });
-    const gb=g.querySelector('#auG'), msg=g.querySelector('#auMsg'), set=(x,c)=>{ msg.textContent=x; msg.className='symsg '+(c||''); };
-    gb.onclick=async()=>{ gb.disabled=true; try{ await auOwnerCheck(set); }catch(e){ set(e.message||String(e),'err'); } gb.disabled=false; };
-    return;
-  }
+  const loading = msg===at('loading');
   g.innerHTML = `<div class="authbox card">
     <div class="authlang"><button type="button" data-l="en" class="${LANG==='en'?'on':''}">English</button><button type="button" data-l="ur" class="${LANG==='ur'?'on':''}">اردو</button></div>
     <div class="authlogo">🌾</div><h1 class="authh">${esc(t('appTitle'))}</h1>
-    <h2>${setup? at('setupTitle') : at('signIn')}</h2>
-    ${setup? `<div class="empty" style="font-size:.85rem;margin-bottom:8px;">${at('setupHint')}</div>`:''}
+    ${loading? `<div class="empty" style="text-align:center;padding:18px 0;">${esc(msg)}</div>` : `
+    <h2>${at('signIn')}</h2>
     <form id="auForm" autocomplete="on">
       <label>${at('user')}<input id="auU" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
-      <label>${at('pass')}<input id="auP" type="password" autocomplete="${setup?'new-password':'current-password'}" required></label>
-      ${setup? `<label>${at('pass2')}<input id="auP2" type="password" autocomplete="new-password" required></label>`:''}
-      <label class="authkeep"><input type="checkbox" id="auKeep"> ${at('keep')}</label>
-      <div id="auMsg" class="symsg err"></div>
-      <button class="btn" type="submit" id="auGo">${setup? at('create') : at('signIn')}</button>
+      <label>${at('pass')}<input id="auP" type="password" autocomplete="current-password" required></label>
+      <label class="authkeep"><input type="checkbox" id="auKeep" checked> ${at('keep')}</label>
+      <div id="auMsg" class="symsg err">${esc(msg||'')}</div>
+      <button class="btn" type="submit" id="auGo">${at('signIn')}</button>
     </form>
+    <div class="authsep">${at('orOwner')}</div><button class="btn secondary" type="button" id="auOwner">${at('ownerBtn')}</button>`}
   </div>`;
   document.body.appendChild(g);
-  g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(); });
-  const msg=g.querySelector('#auMsg'), go=g.querySelector('#auGo');
-  if(!(window.crypto && crypto.subtle)){ msg.textContent=at('noCrypto'); go.disabled=true; }
-  const dr=g.querySelector('#auDrive'); if(dr) dr.onclick=()=>openSync();
-  g.querySelector('#auU').focus();
-  g.querySelector('#auForm').onsubmit=async e=>{
-    e.preventDefault(); msg.textContent=''; go.disabled=true;
-    const n=g.querySelector('#auU').value.trim(), p=g.querySelector('#auP').value, keep=g.querySelector('#auKeep').checked;
-    try{
-      if(setup){
-        const p2=g.querySelector('#auP2').value;
-        if(n.length<3 || p.length<6){ msg.textContent=at('short'); return; }
-        if(p!==p2){ msg.textContent=at('noMatch'); return; }
-        const h=await auHash(p); const u={id:uid(), name:n, role:'admin', salt:h.salt, hash:h.hash, created:new Date().toISOString().slice(0,10)};
-        auUsers().push(u); save(true); auSetSession(u, keep); authStart();
-      } else {
-        const u=auFind(n);
-        if(!u || !(await auCheck(u,p))){ await new Promise(r=>setTimeout(r,900)); msg.textContent=at('wrong'); return; }
-        if(u.off){ msg.textContent=at('disabled'); return; }
-        auSetSession(u, keep); active = TAB_IDS.find(id=>auPerm(id)==='edit') || auFirstTab() || active; authStart();
-      }
-    } catch(err){ msg.textContent=err.message||String(err); }
-    finally{ go.disabled=false; }
-  };
+  g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(loading?at('loading'):''); });
+  if(loading) return;
+  const set=(x,c)=>{ const m=g.querySelector('#auMsg'); m.textContent=x; m.className='symsg '+(c||'err'); };
+  const go=g.querySelector('#auGo'); g.querySelector('#auU').focus();
+  g.querySelector('#auForm').onsubmit=async e=>{ e.preventDefault(); set(''); go.disabled=true;
+    const n=g.querySelector('#auU').value, p=g.querySelector('#auP').value, keep=g.querySelector('#auKeep').checked;
+    try{ await clInit();
+      const L=await CL.db.collection('logins').doc(clEsc(n)).get();
+      if(!L.exists){ await new Promise(r=>setTimeout(r,800)); set(at('wrong')); return; }
+      await CL.auth.setPersistence(keep? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+      await CL.auth.signInWithEmailAndPassword(L.data().email, p);
+    }catch(err){ const c=String(err.code||'');
+      set(/wrong-password|invalid-credential|user-not-found|invalid-login|too-many/.test(c) ? at('wrong') : at('netErr')+' ('+(c||err.message)+')'); }
+    finally{ go.disabled=false; } };
+  g.querySelector('#auOwner').onclick=async()=>{ set('');
+    try{ await clInit(); const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:'select_account', login_hint:OWNER_EMAIL});
+      await CL.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      try{ await CL.auth.signInWithPopup(pr); }
+      catch(err){ if(/popup-blocked|operation-not-supported/.test(String(err.code))) await CL.auth.signInWithRedirect(pr); else throw err; }
+    }catch(err){ const c=String(err.code||''); if(/popup-closed|cancelled-popup/.test(c)) return; set(/popup-blocked/.test(c)? at('popupBlocked') : (err.message||c)); } };
 }
 function authHeader(lsw){
   if(!CUR_USER) return;
+  const cb=document.createElement('button'); cb.className='themesw cloudst'; cb.type='button'; cb.id='cloudBtn'; cb.onclick=()=>{ if(CL.state!=='saved') clSchedule(); }; lsw.appendChild(cb); clSetState(CL.state);
   const ub=document.createElement('button'); ub.className='themesw'; ub.type='button'; ub.id='userBtn';
   ub.textContent='👤 '+CUR_USER.name; ub.title=at('account'); ub.onclick=openAccount; lsw.appendChild(ub);
   const lo=document.createElement('button'); lo.className='themesw'; lo.type='button'; lo.id='logoutBtn';
@@ -677,19 +812,20 @@ function authHeader(lsw){
 function auModal(id, html){
   let m=document.getElementById(id); if(m) m.remove();
   m=document.createElement('div'); m.id=id; m.className='symodal';
-  m.innerHTML=`<div class="sybox card" style="max-width:640px;">${html}</div>`; document.body.appendChild(m);
+  m.innerHTML=`<div class="sybox card" style="max-width:660px;">${html}</div>`; document.body.appendChild(m);
   m.onclick=e=>{ if(e.target===m) m.remove(); }; return m;
 }
 function openAccount(){
   const admin=auIsAdmin();
   const m=auModal('accModal', `<h2>👤 ${at('account')}</h2>
-    <div class="empty" style="font-size:.85rem;">${at('signedAs')} <b>${esc(CUR_USER.name)}</b> — ${admin?at('admin'):at('staff')}</div>
+    <div class="empty" style="font-size:.85rem;">${at('signedAs')} <b>${esc(CUR_USER.name)}</b> (${esc(CUR_USER.email||'')}) — ${admin?at('admin'):at('staff')}</div>
+    ${admin? `<div class="empty" style="font-size:.82rem;margin-top:8px;">${at('pwOwner')}</div>` : `
     <h3 style="margin-top:12px;">${at('changeMy')}</h3>
     <form id="cpForm" class="authgrid">
       <label>${at('curPw')}<input type="password" id="cpCur" autocomplete="current-password" required></label>
       <label>${at('newPw')}<input type="password" id="cpNew" autocomplete="new-password" required></label>
       <label>${at('pass2')}<input type="password" id="cpNew2" autocomplete="new-password" required></label>
-      <div><button class="btn" type="submit">${at('save')}</button></div></form>
+      <div><button class="btn" type="submit">${at('save')}</button></div></form>`}
     <div id="cpMsg" class="symsg"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
       ${admin?`<button class="btn" id="accUsers">👥 ${at('users')}</button>`:''}
@@ -699,58 +835,76 @@ function openAccount(){
   m.querySelector('#accClose').onclick=()=>m.remove();
   m.querySelector('#accOut').onclick=()=>{ m.remove(); auLogout(); };
   const ub=m.querySelector('#accUsers'); if(ub) ub.onclick=()=>{ m.remove(); openUsers(); };
-  m.querySelector('#cpForm').onsubmit=async e=>{ e.preventDefault();
+  const f=m.querySelector('#cpForm');
+  if(f) f.onsubmit=async e=>{ e.preventDefault();
     const cur=m.querySelector('#cpCur').value, n1=m.querySelector('#cpNew').value, n2=m.querySelector('#cpNew2').value;
-    if(n1.length<6){ set(at('short'),'err'); return; } if(n1!==n2){ set(at('noMatch'),'err'); return; }
-    if(!(await auCheck(CUR_USER,cur))){ set(at('curWrong'),'err'); return; }
-    const h=await auHash(n1); CUR_USER.salt=h.salt; CUR_USER.hash=h.hash; save(true);
-    auSetSession(CUR_USER, !!localStorage.getItem(AUK.keep)); m.querySelector('#cpForm').reset(); set(at('saved'),'ok'); };
+    if(n1.length<6){ set(at('pwMin'),'err'); return; } if(n1!==n2){ set(at('noMatch'),'err'); return; }
+    try{ const u=CL.auth.currentUser; await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, cur));
+      await u.updatePassword(n1); f.reset(); set(at('saved'),'ok'); }
+    catch(err){ set(/wrong-password|invalid-credential|invalid-login/.test(String(err.code))? at('curWrong') : (err.message||String(err)),'err'); } };
 }
-function openUsers(){
+/* owner creates sign-in accounts without signing out: a second, separate connection */
+async function clNewAccount(name, pw){
+  const app2 = firebase.apps.find(a=>a.name==='adder') || firebase.initializeApp(FB_CFG, 'adder');
+  const a2=app2.auth(); await a2.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const local=auNorm(name).replace(/[^a-z0-9]/g,'').slice(0,20)||'user';
+  const email=local+'.'+Math.random().toString(36).slice(2,8)+'@al-abbas.app';
+  const cr=await a2.createUserWithEmailAndPassword(email, pw); const uid=cr.user.uid; await a2.signOut();
+  return {uid, email};
+}
+async function openUsers(){
   if(!auIsAdmin()){ alert(at('adminOnly')); return; }
-  const rows = auUsers().map(u=>{ const me=u.id===CUR_USER.id;
-    return `<tr><td><b>${esc(u.name)}</b>${me?' <span class="empty">('+at('you')+')</span>':''}</td><td>${u.role==='admin'?at('admin'):at('staff')}</td>
+  const qs=await CL.db.collection('users').get(); const list=[]; qs.forEach(d=>list.push(Object.assign({uid:d.id}, d.data())));
+  list.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const rows = list.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${at('staff')}</td>
       <td>${u.off?'<span class="neg-txt">'+at('off')+'</span>':at('active')}</td>
-      <td><div style="display:flex;flex-wrap:wrap;gap:4px;min-width:150px;"><button class="btn secondary sm" data-a="pw" data-id="${u.id}">${at('resetPw')}</button>
-      ${u.role!=='admin'?`<button class="btn sm" data-a="acc" data-id="${u.id}">🔐 ${at('access')}</button>`:''}
-      ${me?'':`      <button class="btn secondary sm" data-a="off" data-id="${u.id}">${u.off?at('enable'):at('disable')}</button>
-      <button class="btn secondary sm" data-a="del" data-id="${u.id}">${at('del')}</button>`}</div></td></tr>`; }).join('');
+      <td><div style="display:flex;flex-wrap:wrap;gap:4px;min-width:150px;">
+      <button class="btn sm" data-a="acc" data-id="${u.uid}">🔐 ${at('access')}</button>
+      <button class="btn secondary sm" data-a="pw" data-id="${u.uid}">${at('resetPw')}</button>
+      <button class="btn secondary sm" data-a="off" data-id="${u.uid}">${u.off?at('enable'):at('disable')}</button>
+      <button class="btn secondary sm" data-a="del" data-id="${u.uid}">${at('del')}</button></div></td></tr>`).join('');
   const m=auModal('usersModal', `<h2>👥 ${at('usersTitle')}</h2>
-    <div class="empty" style="font-size:.82rem;">${at('usersHint')}</div>
-    <div style="overflow-x:auto;"><table style="margin:10px 0;"><tr><th>${at('user')}</th><th>${at('role')}</th><th>${at('status')}</th><th></th></tr>${rows}</table></div>
+    <div class="empty" style="font-size:.82rem;">${at('usersHint2')}</div>
+    <div style="overflow-x:auto;"><table style="margin:10px 0;"><tr><th>${at('user')}</th><th>${at('role')}</th><th>${at('status')}</th><th></th></tr>
+    <tr><td><b>${esc(CUR_USER.name)}</b> <span class="empty">(${at('you')})</span></td><td>${at('admin')}</td><td>${at('active')}</td><td></td></tr>${rows}</table></div>
     <h3>${at('addUser')}</h3>
     <form id="nuForm" class="authgrid">
       <label>${at('user')}<input id="nuU" autocomplete="off" autocapitalize="none" required></label>
-      <label>${at('pass')}<input id="nuP" type="password" autocomplete="new-password" required></label>
+      <label>${at('pass')}<input id="nuP" type="text" autocomplete="off" required></label>
       <div><button class="btn" type="submit">${at('addUser')}</button></div></form>
     <div id="nuMsg" class="symsg"></div>
     <div style="margin-top:12px;"><button class="btn secondary" id="usClose">${at('close')}</button></div>`);
   const msg=m.querySelector('#nuMsg'), set=(s,c)=>{ msg.textContent=s; msg.className='symsg '+(c||''); };
   m.querySelector('#usClose').onclick=()=>m.remove();
   m.querySelector('#nuForm').onsubmit=async e=>{ e.preventDefault();
-    const n=m.querySelector('#nuU').value.trim(), p=m.querySelector('#nuP').value, r='staff';
-    if(n.length<3 || p.length<6){ set(at('short'),'err'); return; } if(auFind(n)){ set(at('taken'),'err'); return; }
-    const h=await auHash(p); const nu={id:uid(), name:n, role:r, salt:h.salt, hash:h.hash, created:new Date().toISOString().slice(0,10)};
-    if(r!=='admin') nu.perms=auPreset('view'); auUsers().push(nu);
-    save(true); if(r!=='admin') openAccess(nu); else openUsers(); };
+    const n=m.querySelector('#nuU').value.trim(), p=m.querySelector('#nuP').value; const btn=m.querySelector('#nuForm button');
+    if(n.length<3){ set(at('nameMin'),'err'); return; } if(p.length<6){ set(at('pwMin'),'err'); return; }
+    btn.disabled=true; set(at('stSaving'));
+    try{ const L=CL.db.collection('logins').doc(clEsc(n)); if((await L.get()).exists){ set(at('taken'),'err'); return; }
+      const acc=await clNewAccount(n,p); const prof={name:n, perms:auPreset('view'), canEdit:false, off:false, email:acc.email, created:new Date().toISOString().slice(0,10)};
+      await CL.db.collection('users').doc(acc.uid).set(prof); await L.set({email:acc.email, uid:acc.uid});
+      openAccess(Object.assign({uid:acc.uid}, prof));
+    }catch(err){ set(err.message||String(err),'err'); } finally{ btn.disabled=false; } };
   m.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
-    const u=auUsers().find(x=>x.id===b.dataset.id); if(!u) return; const a=b.dataset.a;
-    const isLastAdmin = u.role==='admin' && !u.off && auActiveAdmins().length<=1;
-    if(a==='acc'){ openAccess(u); return; }
-    if(a==='pw'){ const p=prompt(at('newPwFor')+' '+u.name+':'); if(p===null) return; if(p.length<6){ alert(at('short')); return; }
-      const h=await auHash(p); u.salt=h.salt; u.hash=h.hash; save(true); if(u.id===CUR_USER.id) auSetSession(u, !!localStorage.getItem(AUK.keep)); alert(at('saved')); }
-    else if(a==='role'){ if(isLastAdmin){ alert(at('lastAdmin')); return; } u.role = u.role==='admin'?'staff':'admin'; save(true); }
-    else if(a==='off'){ if(!u.off && isLastAdmin){ alert(at('lastAdmin')); return; } u.off=!u.off; save(true); }
-    else if(a==='del'){ if(isLastAdmin){ alert(at('lastAdmin')); return; } if(!confirm(at('delQ')+' "'+u.name+'"?')) return; DB.users=auUsers().filter(x=>x.id!==u.id); save(true); }
-    openUsers(); });
+    const u=list.find(x=>x.uid===b.dataset.id); if(!u) return; const a=b.dataset.a;
+    try{
+      if(a==='acc'){ openAccess(u); return; }
+      if(a==='pw'){ const p=prompt(at('newPwFor')+' '+u.name+':'); if(p===null) return; if(p.length<6){ alert(at('pwMin')); return; }
+        const acc=await clNewAccount(u.name,p); const prof=Object.assign({}, u, {email:acc.email}); delete prof.uid;
+        await CL.db.collection('users').doc(acc.uid).set(prof); await CL.db.collection('logins').doc(clEsc(u.name)).set({email:acc.email, uid:acc.uid});
+        await CL.db.collection('users').doc(u.uid).delete(); alert(at('resetDone')); }
+      else if(a==='off'){ await CL.db.collection('users').doc(u.uid).update({off:!u.off}); }
+      else if(a==='del'){ if(!confirm(at('delQ')+' "'+u.name+'"?')) return;
+        await CL.db.collection('users').doc(u.uid).delete(); await CL.db.collection('logins').doc(clEsc(u.name)).delete(); }
+      openUsers();
+    }catch(err){ alert(err.message||String(err)); } });
 }
-/* ===== v83: section access per user ===== */
 const AU_LEVEL={none:0, view:1, edit:2};
 function auPreset(k){ const o={}; TAB_IDS.forEach(id=>o[id] = k==='edit'?'edit':'view');
   if(k==='purch'){ o['Purchases']='edit'; }
   if(k==='sales'){ TAB_IDS.forEach(id=>o[id]='none'); o['Sales']='edit'; }
   return o; }
-function auPerm(sec){ if(!CUR_USER || CUR_USER.role==='admin') return 'edit'; if(!CUR_USER.perms) return 'edit'; return CUR_USER.perms[sec]||'none'; }
+function auPerm(sec){ if(!CUR_USER || CUR_USER.role==='admin') return 'edit'; return (CUR_USER.perms||{})[sec]||'none'; }
 function auBest(a,b){ return AU_LEVEL[a]>=AU_LEVEL[b]?a:b; }
 function auSecPerm(a){ a=a||active;
   if(a==='PartyDetail') return auPerm('Parties');
@@ -763,29 +917,32 @@ function auFirstTab(){ return TAB_IDS.find(id=>auPerm(id)!=='none') || null; }
 let AU_BLOCKED=0;
 let AU_INPUT=0; ['pointerdown','keydown','change','submit'].forEach(ev=>document.addEventListener(ev,()=>{ AU_INPUT=Date.now(); },true));
 function auBlockSave(){ // limited user changed data in a view-only section: undo it
-  if(Date.now()-AU_INPUT > 3000) return;   // automatic housekeeping save while viewing: just don't store it
+  if(Date.now()-AU_INPUT > 3000) return;
   const now=Date.now(), recent = now-AU_BLOCKED < 1500; AU_BLOCKED=now;
   try{ DB = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if(!recent){ alert(at('viewOnly')); setTimeout(render,0); } }
 function openAccess(u){
   if(!auIsAdmin()){ alert(at('adminOnly')); return; }
-  const P = Object.assign({}, u.perms || auPreset('edit'));
-  const opt=(id,v)=>['none','view','edit'].map(k=>`<label class="acopt"><input type="radio" name="ac_${TAB_IDS.indexOf(id)}" value="${k}" ${P[id]===k?'checked':''}> ${at('p'+k[0].toUpperCase()+k.slice(1))}</label>`).join('');
+  const P = Object.assign({}, u.perms || auPreset('view'));
+  const opt=(id)=>['none','view','edit'].map(k=>`<label class="acopt"><input type="radio" name="ac_${TAB_IDS.indexOf(id)}" value="${k}" ${P[id]===k?'checked':''}> ${at('p'+k[0].toUpperCase()+k.slice(1))}</label>`).join('');
   const m=auModal('accessModal', `<h2>🔐 ${at('accessTitle')} ${esc(u.name)}</h2>
-    <div class="empty" style="font-size:.82rem;">${at('accHint')}</div>
+    <div class="empty" style="font-size:.82rem;">${at('accHint').replace(/ Tap ☁ Sync afterwards.*$/,'').replace(/ بعد میں ☁ سنک دبائیں۔$/,'')}</div>
     <div style="margin:10px 0 6px;font-size:.82rem;">${at('presets')}:</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;">
       <button class="btn secondary sm" data-pr="purch">${at('prPurch')}</button><button class="btn secondary sm" data-pr="sales">${at('prSales')}</button>
       <button class="btn secondary sm" data-pr="view">${at('prView')}</button><button class="btn secondary sm" data-pr="edit">${at('prAll')}</button></div>
     <table style="margin:10px 0;"><tr><th>${at('section')}</th><th></th></tr>
     ${TAB_IDS.map((id,i)=>`<tr><td><b>${esc(t(TAB_KEYS[i]))}</b></td><td><div class="acrow">${opt(id)}</div></td></tr>`).join('')}</table>
+    <div id="acMsg" class="symsg"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" id="acSave">${at('save')}</button><button class="btn secondary" id="acBack">${at('close')}</button></div>`);
   m.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{ const pr=auPreset(b.dataset.pr);
     TAB_IDS.forEach((id,i)=>{ const r=m.querySelector(`input[name="ac_${i}"][value="${pr[id]}"]`); if(r) r.checked=true; }); });
   m.querySelector('#acBack').onclick=()=>{ m.remove(); openUsers(); };
-  m.querySelector('#acSave').onclick=()=>{ const np={}; TAB_IDS.forEach((id,i)=>{ const r=m.querySelector(`input[name="ac_${i}"]:checked`); np[id]=r?r.value:'none'; });
-    u.perms=np; save(true); m.remove(); openUsers(); };
+  m.querySelector('#acSave').onclick=async()=>{ const np={}; TAB_IDS.forEach((id,i)=>{ const r=m.querySelector(`input[name="ac_${i}"]:checked`); np[id]=r?r.value:'none'; });
+    try{ await CL.db.collection('users').doc(u.uid).update({perms:np, canEdit:Object.values(np).includes('edit')}); m.remove(); openUsers(); }
+    catch(err){ const x=m.querySelector('#acMsg'); x.textContent=err.message||String(err); x.className='symsg err'; } };
 }
+
 /* installable app */
 let DEFER_INSTALL=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); DEFER_INSTALL=e; if(typeof applyLangChrome==='function') applyLangChrome(); });
@@ -827,7 +984,7 @@ let editParty=null, editPurchase=null, editSale=null, editExpense=null, editBank
 const I18N = {
 en:{
   appTitle:'Al-Abbas Corporation', appSub:'Agricultural trading & profit book',
-  dataNote:'Saved on this device. Tap ☁ Sync to share with your other devices.',
+  dataNote:'Saved online — every signed-in user sees the same data.',
   footerNote:'All figures stay on this device. Use Export in Cash & Bank to back up your data.',
   tabDashboard:'Dashboard', tabPurchases:'Purchases', tabSales:'Sales', tabExpenses:'Expenses',
   tabCashBank:'Cash & Bank', tabTrialBalance:'Accounts & Reports', tabReports:'Reports', tabParties:'Parties',
@@ -1052,7 +1209,7 @@ en:{
 },
 ur:{
   appTitle:'العباس کارپوریشن', appSub:'زرعی تجارت اور منافع کی کتاب',
-  dataNote:'اس ڈیوائس پر محفوظ۔ دوسری ڈیوائسز کے ساتھ شیئر کرنے کے لیے ☁ سنک دبائیں۔',
+  dataNote:'آن لائن محفوظ — ہر سائن ان یوزر ایک ہی ڈیٹا دیکھتا ہے۔',
   footerNote:'تمام اعداد و شمار اسی ڈیوائس پر رہتے ہیں۔ ڈیٹا محفوظ کرنے کے لیے کیش اینڈ بینک میں ایکسپورٹ استعمال کریں۔',
   tabDashboard:'ڈیش بورڈ', tabPurchases:'خریداری', tabSales:'فروخت', tabExpenses:'اخراجات',
   tabCashBank:'نقد اور بینک', tabTrialBalance:'اکاؤنٹس و رپورٹس', tabReports:'رپورٹس', tabParties:'فریقین',
@@ -1365,8 +1522,6 @@ function applyLangChrome(){
   sb.onclick=()=>{ SIMPLE=!SIMPLE; try{ localStorage.setItem(SKEY, SIMPLE?'1':'0'); }catch(e){}
     document.documentElement.classList.toggle('simple', SIMPLE); applyLangChrome(); syncTabsLabels(); render(); };
   lsw.appendChild(sb);
-  const yb = document.createElement('button'); yb.className='themesw syncbtn'; yb.type='button'; yb.id='syncBtn';
-  yb.textContent = '☁ '+t('sySync'); yb.onclick=openSync; lsw.appendChild(yb); syBadge();
   authHeader(lsw);
   if(DEFER_INSTALL){ const ib=document.createElement('button'); ib.className='themesw'; ib.type='button';
     ib.textContent='📲 '+t('syInstall'); ib.onclick=async()=>{ const d=DEFER_INSTALL; DEFER_INSTALL=null; d.prompt(); try{ await d.userChoice; }catch(e){} applyLangChrome(); };
