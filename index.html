@@ -704,7 +704,7 @@ async function clStart(){ // after sign-in: load the online data, then listen fo
   CL.base={}; snap.forEach(d=>{ CL.base[d.id]=clParseDoc(d.id, d.data()); });
   const cloud = clAssemble(CL.base);
   let local=null; try{ local=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
-  const cloudEmpty = !Object.keys(CL.base).length;
+  const cloudEmpty = clCount(cloud)===0;   // no entries online yet (settings alone don't count)
   if(cloudEmpty){
     if(auIsAdmin() && local && clCount(local)>0 && confirm(at('uploadQ').replace('{n}', clCount(local)+' '+(LANG==='ur'?'اندراج':'entries')))){ DB=local; }
     else DB={};
