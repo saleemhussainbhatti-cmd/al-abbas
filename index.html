@@ -426,7 +426,8 @@ function save(force){ try{ ensureShape(); ensureCodes(); assignVNos(); const js=
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* ===== v81: Google Drive sync + installable app ===== */
 const GDRIVE_CLIENT_ID = '539264462945-2pmcp9t6sgug8eta3c21ba77vso0vaka.apps.googleusercontent.com';
-const GD_FILE = 'al-abbas-data.json', GD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const GD_FILE = 'al-abbas-data.json', GD_SCOPE = 'https://www.googleapis.com/auth/drive.appdata openid email';
+const OWNER_EMAIL = 'saleem358@gmail.com';   // the only Google account allowed to set up the admin
 const SYK = {dirty:'al_sync_dirty', last:'al_sync_last', drv:'al_sync_drivemod', tok:'al_sync_tok'};
 function syGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function sySet(k,v){ try{ if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
@@ -533,7 +534,7 @@ function openSync(){
 const AU = {
 en:{ signIn:'Sign in', user:'User name', pass:'Password', pass2:'Confirm password', keep:'Keep me signed in on this device', wrong:'Wrong user name or password.',
   disabled:'This user is disabled. Ask the admin.', setupTitle:'Create the admin account', setupHint:'No users are set up on this device yet. Create the main admin user name and password. You can add more users afterwards.',
-  create:'Create admin & sign in', orDrive:'Already set up on another device?', fromDrive:'☁ Get my data from Google Drive', short:'User name needs at least 3 letters and password at least 6.',
+  create:'Create admin & sign in', orDrive:'Already set up on another device?', fromDrive:'☁ Get my data from Google Drive', lockTitle:'Private ledger', lockHint:'This device is not set up yet. Only the owner can set it up: sign in with the owner\'s Google account to bring the data and user accounts here.', gSign:'Sign in with Google', gWorking:'Checking your Google account…', notOwner:'This Google account is not allowed to set up this ledger. Ask the owner.', ownerOk:'Owner verified. Create the admin user name and password.', short:'User name needs at least 3 letters and password at least 6.',
   noMatch:'The two passwords do not match.', taken:'This user name already exists.', logout:'Log out', account:'My account', users:'Users',
   usersTitle:'Users & passwords', role:'Role', admin:'Admin', staff:'User (limited access)', status:'Status', active:'Active', off:'Disabled',
   addUser:'Add user', resetPw:'Reset password', enable:'Enable', disable:'Disable', del:'Delete', makeAdmin:'Make admin', makeStaff:'Make limited user', access:'Access', accessTitle:'Access for', pNone:'No access', pView:'View only', pEdit:'Enter & edit', section:'Section', presets:'Quick presets', prPurch:'Purchase entry + view the rest', prSales:'Sales entry only', prView:'View everything', prAll:'Enter & edit everything', viewOnly:'You can only view this section — your change was not saved.', viewBadge:'👁 View only — you cannot change entries in this section.', noSections:'No sections are assigned to you yet. Ask the admin to give you access.', accHint:'No access = the section is hidden from this user. View only = can see but not change. Enter & edit = can add and change entries. Deleting, restoring a backup and resetting data stay with admins only. Tap ☁ Sync afterwards so the user gets the change on other devices.',
@@ -544,7 +545,7 @@ en:{ signIn:'Sign in', user:'User name', pass:'Password', pass2:'Confirm passwor
   reSignIn:'User accounts were updated from Google Drive. Please sign in again.', noCrypto:'This browser cannot check passwords securely. Open the app from its https:// web address in Chrome or Edge.' },
 ur:{ signIn:'سائن ان', user:'یوزر نیم', pass:'پاس ورڈ', pass2:'پاس ورڈ دوبارہ', keep:'اس ڈیوائس پر سائن ان رکھیں', wrong:'یوزر نیم یا پاس ورڈ غلط ہے۔',
   disabled:'یہ یوزر بند ہے۔ ایڈمن سے رابطہ کریں۔', setupTitle:'ایڈمن اکاؤنٹ بنائیں', setupHint:'اس ڈیوائس پر ابھی کوئی یوزر نہیں۔ مرکزی ایڈمن کا یوزر نیم اور پاس ورڈ بنائیں۔ بعد میں مزید یوزر شامل کر سکتے ہیں۔',
-  create:'ایڈمن بنائیں اور سائن ان کریں', orDrive:'کسی دوسری ڈیوائس پر پہلے سے سیٹ اپ ہے؟', fromDrive:'☁ گوگل ڈرائیو سے میرا ڈیٹا لائیں', short:'یوزر نیم کم از کم 3 حروف اور پاس ورڈ کم از کم 6 حروف۔',
+  create:'ایڈمن بنائیں اور سائن ان کریں', orDrive:'کسی دوسری ڈیوائس پر پہلے سے سیٹ اپ ہے؟', fromDrive:'☁ گوگل ڈرائیو سے میرا ڈیٹا لائیں', lockTitle:'نجی کھاتہ', lockHint:'یہ ڈیوائس ابھی سیٹ اپ نہیں۔ صرف مالک اسے سیٹ اپ کر سکتا ہے: مالک کے گوگل اکاؤنٹ سے سائن ان کریں تاکہ ڈیٹا اور یوزر اکاؤنٹس یہاں آ جائیں۔', gSign:'گوگل سے سائن ان کریں', gWorking:'گوگل اکاؤنٹ چیک ہو رہا ہے…', notOwner:'اس گوگل اکاؤنٹ کو یہ کھاتہ سیٹ اپ کرنے کی اجازت نہیں۔ مالک سے رابطہ کریں۔', ownerOk:'مالک کی تصدیق ہو گئی۔ ایڈمن کا یوزر نیم اور پاس ورڈ بنائیں۔', short:'یوزر نیم کم از کم 3 حروف اور پاس ورڈ کم از کم 6 حروف۔',
   noMatch:'دونوں پاس ورڈ ایک جیسے نہیں۔', taken:'یہ یوزر نیم پہلے سے موجود ہے۔', logout:'لاگ آؤٹ', account:'میرا اکاؤنٹ', users:'یوزرز',
   usersTitle:'یوزرز اور پاس ورڈ', role:'کردار', admin:'ایڈمن', staff:'محدود یوزر', status:'حالت', active:'فعال', off:'بند',
   addUser:'یوزر شامل کریں', resetPw:'پاس ورڈ بدلیں', enable:'فعال کریں', disable:'بند کریں', del:'حذف', makeAdmin:'ایڈمن بنائیں', makeStaff:'محدود یوزر بنائیں', access:'رسائی', accessTitle:'رسائی برائے', pNone:'رسائی نہیں', pView:'صرف دیکھ سکے', pEdit:'اندراج و تبدیلی', section:'حصہ', presets:'فوری انتخاب', prPurch:'خریداری کا اندراج + باقی صرف دیکھے', prSales:'صرف فروخت کا اندراج', prView:'سب کچھ صرف دیکھے', prAll:'سب میں اندراج و تبدیلی', viewOnly:'آپ یہ حصہ صرف دیکھ سکتے ہیں — تبدیلی محفوظ نہیں ہوئی۔', viewBadge:'👁 صرف دیکھنے کے لیے — اس حصے میں اندراج تبدیل نہیں کر سکتے۔', noSections:'آپ کو ابھی کوئی حصہ نہیں دیا گیا۔ ایڈمن سے رسائی لیں۔', accHint:'رسائی نہیں = یہ حصہ اس یوزر سے چھپا رہے گا۔ صرف دیکھ سکے = دیکھ سکتا ہے، بدل نہیں سکتا۔ اندراج و تبدیلی = اندراج کر اور بدل سکتا ہے۔ حذف، بیک اپ بحالی اور ڈیٹا صاف کرنا صرف ایڈمن کر سکتا ہے۔ بعد میں ☁ سنک دبائیں۔',
@@ -598,10 +599,34 @@ function authAfterData(){
   else if(!document.getElementById('authGate')) applyLangChrome();
   else authStart();
 }
+let AU_OWNER_OK=false;
+async function auOwnerCheck(setMsg){
+  setMsg(at('gWorking'),'');
+  const tok = await syToken();
+  const ui = await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tok}})).json();
+  const email = String(ui.email||'').toLowerCase(), owner = email===OWNER_EMAIL;
+  const localEmpty = ['parties','purchases','sales','journals','payments','expenses','gl','transfers'].every(k=>!(DB[k]||[]).length);
+  if(localEmpty){ const f = await syFind(); if(f) await syDownload(f); }   // fresh device: bring data + users from Drive
+  if(auUsers().length){ AU_OWNER_OK=false; authStart(); return; }          // users came from Drive: normal sign-in
+  if(!owner){ SY_TOKEN=null; try{ sessionStorage.removeItem(SYK.tok); }catch(e){} setMsg(at('notOwner')+' ('+email+')','err'); return; }
+  AU_OWNER_OK=true; auGate(); const m=document.getElementById('auMsg'); if(m){ m.textContent=at('ownerOk'); m.className='symsg ok'; }
+}
 function auGate(){
   let g=document.getElementById('authGate'); if(g) g.remove();
   g=document.createElement('div'); g.id='authGate'; g.className='authgate';
   const setup = !auUsers().length;
+  if(setup && !AU_OWNER_OK){
+    g.innerHTML = `<div class="authbox card">
+      <div class="authlang"><button type="button" data-l="en" class="${LANG==='en'?'on':''}">English</button><button type="button" data-l="ur" class="${LANG==='ur'?'on':''}">اردو</button></div>
+      <div class="authlogo">🔒</div><h1 class="authh">${esc(t('appTitle'))}</h1><h2>${at('lockTitle')}</h2>
+      <div class="empty" style="font-size:.85rem;margin-bottom:12px;">${at('lockHint')}</div>
+      <button class="btn" type="button" id="auG">${at('gSign')}</button><div id="auMsg" class="symsg" style="margin-top:10px;"></div></div>`;
+    document.body.appendChild(g);
+    g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(); });
+    const gb=g.querySelector('#auG'), msg=g.querySelector('#auMsg'), set=(x,c)=>{ msg.textContent=x; msg.className='symsg '+(c||''); };
+    gb.onclick=async()=>{ gb.disabled=true; try{ await auOwnerCheck(set); }catch(e){ set(e.message||String(e),'err'); } gb.disabled=false; };
+    return;
+  }
   g.innerHTML = `<div class="authbox card">
     <div class="authlang"><button type="button" data-l="en" class="${LANG==='en'?'on':''}">English</button><button type="button" data-l="ur" class="${LANG==='ur'?'on':''}">اردو</button></div>
     <div class="authlogo">🌾</div><h1 class="authh">${esc(t('appTitle'))}</h1>
@@ -615,7 +640,6 @@ function auGate(){
       <div id="auMsg" class="symsg err"></div>
       <button class="btn" type="submit" id="auGo">${setup? at('create') : at('signIn')}</button>
     </form>
-    ${setup? `<div class="authsep">${at('orDrive')}</div><button class="btn secondary" type="button" id="auDrive">${at('fromDrive')}</button>`:''}
   </div>`;
   document.body.appendChild(g);
   g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(); });
@@ -689,8 +713,7 @@ function openUsers(){
       <td>${u.off?'<span class="neg-txt">'+at('off')+'</span>':at('active')}</td>
       <td><div style="display:flex;flex-wrap:wrap;gap:4px;min-width:150px;"><button class="btn secondary sm" data-a="pw" data-id="${u.id}">${at('resetPw')}</button>
       ${u.role!=='admin'?`<button class="btn sm" data-a="acc" data-id="${u.id}">🔐 ${at('access')}</button>`:''}
-      ${me?'':`<button class="btn secondary sm" data-a="role" data-id="${u.id}">${u.role==='admin'?at('makeStaff'):at('makeAdmin')}</button>
-      <button class="btn secondary sm" data-a="off" data-id="${u.id}">${u.off?at('enable'):at('disable')}</button>
+      ${me?'':`      <button class="btn secondary sm" data-a="off" data-id="${u.id}">${u.off?at('enable'):at('disable')}</button>
       <button class="btn secondary sm" data-a="del" data-id="${u.id}">${at('del')}</button>`}</div></td></tr>`; }).join('');
   const m=auModal('usersModal', `<h2>👥 ${at('usersTitle')}</h2>
     <div class="empty" style="font-size:.82rem;">${at('usersHint')}</div>
@@ -699,14 +722,13 @@ function openUsers(){
     <form id="nuForm" class="authgrid">
       <label>${at('user')}<input id="nuU" autocomplete="off" autocapitalize="none" required></label>
       <label>${at('pass')}<input id="nuP" type="password" autocomplete="new-password" required></label>
-      <label>${at('role')}<select id="nuR"><option value="staff">${at('staff')}</option><option value="admin">${at('admin')}</option></select></label>
       <div><button class="btn" type="submit">${at('addUser')}</button></div></form>
     <div id="nuMsg" class="symsg"></div>
     <div style="margin-top:12px;"><button class="btn secondary" id="usClose">${at('close')}</button></div>`);
   const msg=m.querySelector('#nuMsg'), set=(s,c)=>{ msg.textContent=s; msg.className='symsg '+(c||''); };
   m.querySelector('#usClose').onclick=()=>m.remove();
   m.querySelector('#nuForm').onsubmit=async e=>{ e.preventDefault();
-    const n=m.querySelector('#nuU').value.trim(), p=m.querySelector('#nuP').value, r=m.querySelector('#nuR').value;
+    const n=m.querySelector('#nuU').value.trim(), p=m.querySelector('#nuP').value, r='staff';
     if(n.length<3 || p.length<6){ set(at('short'),'err'); return; } if(auFind(n)){ set(at('taken'),'err'); return; }
     const h=await auHash(p); const nu={id:uid(), name:n, role:r, salt:h.salt, hash:h.hash, created:new Date().toISOString().slice(0,10)};
     if(r!=='admin') nu.perms=auPreset('view'); auUsers().push(nu);
