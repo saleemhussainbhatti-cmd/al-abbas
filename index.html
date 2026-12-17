@@ -339,7 +339,25 @@ tr.ptot td{border-top:2px solid var(--accent);}
 .symsg{font-size:.9rem;min-height:1.2em;}
 .symsg.ok{color:var(--green,#3fb27f);} .symsg.err{color:var(--red,#e5484d);}
 @media (max-width:640px){ header.top{flex-direction:column;align-items:flex-start;} header.top > div:last-child{align-items:flex-start !important;} #langsw{justify-content:flex-start;} }
-@media print{ #syncBtn{display:none;} }
+@media print{ #syncBtn,#userBtn,#logoutBtn{display:none;} }
+.authgate{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px;overflow:auto;}
+.authbox{width:100%;max-width:380px;padding:22px 22px 18px;position:relative;}
+.authbox form{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+.authbox label,.authgrid label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;}
+.authbox input:not([type=checkbox]),.authgrid input,.authgrid select{padding:10px;font-size:1rem;}
+.authbox label.authkeep{flex-direction:row;align-items:center;gap:8px;justify-content:flex-start;}
+.authbox label.authkeep input{width:18px !important;height:18px;flex:0 0 auto;margin:0;}
+.authbox .btn{padding:11px;font-size:.95rem;width:100%;}
+.authlogo{font-size:2.2rem;text-align:center;} .authh{text-align:center;font-size:1.35rem;margin:2px 0 10px;}
+.authsep{margin:16px 0 8px;font-size:.8rem;color:var(--muted);text-align:center;}
+.authlang{position:absolute;top:10px;right:10px;display:flex;gap:4px;} [dir=rtl] .authlang{right:auto;left:10px;}
+.authlang button{background:none;border:1px solid var(--muted);color:var(--muted);border-radius:12px;padding:2px 8px;font-size:.72rem;cursor:pointer;}
+.authlang button.on{background:var(--leaf);color:#fff;border-color:var(--leaf);}
+.authgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;}
+.btn.sm{padding:4px 8px;font-size:.72rem;margin:1px;}
+.acrow{display:flex;flex-wrap:wrap;gap:4px 12px;} .acopt{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;white-space:nowrap;}
+.robanner{background:rgba(234,179,8,.14);border:1px solid rgba(234,179,8,.5);color:var(--ink);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:.85rem;}
+button:disabled{opacity:.45;cursor:not-allowed;}
 </style>
 </head>
 
@@ -395,7 +413,7 @@ function assignVNos(){
   (DB.journals||[]).filter(x=>!x.vNo).sort(byDate).forEach(x=>ensureVNo('jv',x));
 }
 function ensureShape(){
-  ['parties','purchases','sales','expenses','payments','banks','transfers','gl','journals','accounts','items','audit','issues'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
+  ['parties','purchases','sales','expenses','payments','banks','transfers','gl','journals','accounts','items','audit','issues','users'].forEach(k=>{ if(!Array.isArray(DB[k])) DB[k]=[]; });
   if(!DB.settings || typeof DB.settings!=='object') DB.settings = {company:'', branch:'', preparedBy:'', approvedBy:''};
   if(!DB.coaCodes || typeof DB.coaCodes!=='object') DB.coaCodes = {};
   if(!DB.recon || typeof DB.recon!=='object') DB.recon = {};
@@ -404,7 +422,7 @@ function ensureShape(){
   // change already booked their commission on the sale date — keep them that way.
   if(!DB.commSettle){ DB.sales.forEach(x=>{ const p=DB.purchases.find(l=>l.id===x.batchId); if(p && p.deal==='Commission') x.commAtSale=true; }); DB.commSettle=1; }
 }
-function save(){ try{ ensureShape(); ensureCodes(); assignVNos(); const js=JSON.stringify(DB); const changed = js!==localStorage.getItem(KEY); localStorage.setItem(KEY, js); if(changed && typeof syMarkDirty==='function') syMarkDirty(); }catch(e){ alert('Could not save: '+e.message);} }
+function save(force){ try{ ensureShape(); ensureCodes(); assignVNos(); const js=JSON.stringify(DB); const changed = js!==localStorage.getItem(KEY); if(changed && !force && CUR_USER && auSecPerm()!=='edit'){ auBlockSave(); return; } localStorage.setItem(KEY, js); if(changed && typeof syMarkDirty==='function') syMarkDirty(); }catch(e){ alert('Could not save: '+e.message);} }
 function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* ===== v81: Google Drive sync + installable app ===== */
 const GDRIVE_CLIENT_ID = '539264462945-2pmcp9t6sgug8eta3c21ba77vso0vaka.apps.googleusercontent.com';
@@ -466,9 +484,9 @@ async function syDownload(file){
   const r = await syFetch('https://www.googleapis.com/drive/v3/files/'+file.id+'?alt=media');
   const data = await r.json();
   if(!data || !Array.isArray(data.parties) || !Array.isArray(data.purchases) || !Array.isArray(data.sales)) throw new Error(t('restoreBad'));
-  delete data._syncedAt; DB = data; ensureShape();
+  delete data._syncedAt; if(!Array.isArray(data.users)||!data.users.length) data.users = auUsers().slice(); DB = data; ensureShape();
   try{ ensureCodes(); assignVNos(); localStorage.setItem(KEY, JSON.stringify(DB)); }catch(e){ alert('Could not save: '+e.message); }
-  sySet(SYK.drv, file.modifiedTime); sySet(SYK.last, String(Date.now())); sySet(SYK.dirty, null); syBadge(); render();
+  sySet(SYK.drv, file.modifiedTime); sySet(SYK.last, String(Date.now())); sySet(SYK.dirty, null); syBadge(); render(); authAfterData();
 }
 function syCounts(d){ return (d.parties||[]).length+' '+t('restoreParties')+', '+(d.purchases||[]).length+' '+t('restorePurch')+', '+(d.sales||[]).length+' '+t('restoreSales'); }
 async function syRun(setMsg){
@@ -511,6 +529,241 @@ function openSync(){
   go.onclick=async()=>{ go.disabled=true; try{ await syRun(setMsg); }catch(e){ setMsg(e.message||String(e),'err'); }
     go.disabled=false; const tds=m.querySelectorAll('td b'); tds[0].textContent=syWhen(syGet(SYK.last)); tds[1].textContent=syIsDirty()?t('syHasChanges'):t('syNoChanges'); };
 }
+/* ===== v82: user names & passwords ===== */
+const AU = {
+en:{ signIn:'Sign in', user:'User name', pass:'Password', pass2:'Confirm password', keep:'Keep me signed in on this device', wrong:'Wrong user name or password.',
+  disabled:'This user is disabled. Ask the admin.', setupTitle:'Create the admin account', setupHint:'No users are set up on this device yet. Create the main admin user name and password. You can add more users afterwards.',
+  create:'Create admin & sign in', orDrive:'Already set up on another device?', fromDrive:'☁ Get my data from Google Drive', short:'User name needs at least 3 letters and password at least 6.',
+  noMatch:'The two passwords do not match.', taken:'This user name already exists.', logout:'Log out', account:'My account', users:'Users',
+  usersTitle:'Users & passwords', role:'Role', admin:'Admin', staff:'User (limited access)', status:'Status', active:'Active', off:'Disabled',
+  addUser:'Add user', resetPw:'Reset password', enable:'Enable', disable:'Disable', del:'Delete', makeAdmin:'Make admin', makeStaff:'Make limited user', access:'Access', accessTitle:'Access for', pNone:'No access', pView:'View only', pEdit:'Enter & edit', section:'Section', presets:'Quick presets', prPurch:'Purchase entry + view the rest', prSales:'Sales entry only', prView:'View everything', prAll:'Enter & edit everything', viewOnly:'You can only view this section — your change was not saved.', viewBadge:'👁 View only — you cannot change entries in this section.', noSections:'No sections are assigned to you yet. Ask the admin to give you access.', accHint:'No access = the section is hidden from this user. View only = can see but not change. Enter & edit = can add and change entries. Deleting, restoring a backup and resetting data stay with admins only. Tap ☁ Sync afterwards so the user gets the change on other devices.',
+  newPwFor:'New password for', delQ:'Delete user', lastAdmin:'There must be at least one active admin.', notSelf:'You cannot do this to your own account here.',
+  changeMy:'Change my password', curPw:'Current password', newPw:'New password', save:'Save', saved:'Saved.', curWrong:'Current password is wrong.',
+  adminOnly:'Only an admin can do this. Ask the admin to sign in.', close:'Close', you:'you', signedAs:'Signed in as',
+  usersHint:'Admins can do everything. For a limited user, tap Access and choose for each section: No access, View only, or Enter & edit. Only admins can delete, restore a backup, reset data or manage users. Users sync to your other devices with ☁ Sync — after adding or changing a user, tap Sync.',
+  reSignIn:'User accounts were updated from Google Drive. Please sign in again.', noCrypto:'This browser cannot check passwords securely. Open the app from its https:// web address in Chrome or Edge.' },
+ur:{ signIn:'سائن ان', user:'یوزر نیم', pass:'پاس ورڈ', pass2:'پاس ورڈ دوبارہ', keep:'اس ڈیوائس پر سائن ان رکھیں', wrong:'یوزر نیم یا پاس ورڈ غلط ہے۔',
+  disabled:'یہ یوزر بند ہے۔ ایڈمن سے رابطہ کریں۔', setupTitle:'ایڈمن اکاؤنٹ بنائیں', setupHint:'اس ڈیوائس پر ابھی کوئی یوزر نہیں۔ مرکزی ایڈمن کا یوزر نیم اور پاس ورڈ بنائیں۔ بعد میں مزید یوزر شامل کر سکتے ہیں۔',
+  create:'ایڈمن بنائیں اور سائن ان کریں', orDrive:'کسی دوسری ڈیوائس پر پہلے سے سیٹ اپ ہے؟', fromDrive:'☁ گوگل ڈرائیو سے میرا ڈیٹا لائیں', short:'یوزر نیم کم از کم 3 حروف اور پاس ورڈ کم از کم 6 حروف۔',
+  noMatch:'دونوں پاس ورڈ ایک جیسے نہیں۔', taken:'یہ یوزر نیم پہلے سے موجود ہے۔', logout:'لاگ آؤٹ', account:'میرا اکاؤنٹ', users:'یوزرز',
+  usersTitle:'یوزرز اور پاس ورڈ', role:'کردار', admin:'ایڈمن', staff:'محدود یوزر', status:'حالت', active:'فعال', off:'بند',
+  addUser:'یوزر شامل کریں', resetPw:'پاس ورڈ بدلیں', enable:'فعال کریں', disable:'بند کریں', del:'حذف', makeAdmin:'ایڈمن بنائیں', makeStaff:'محدود یوزر بنائیں', access:'رسائی', accessTitle:'رسائی برائے', pNone:'رسائی نہیں', pView:'صرف دیکھ سکے', pEdit:'اندراج و تبدیلی', section:'حصہ', presets:'فوری انتخاب', prPurch:'خریداری کا اندراج + باقی صرف دیکھے', prSales:'صرف فروخت کا اندراج', prView:'سب کچھ صرف دیکھے', prAll:'سب میں اندراج و تبدیلی', viewOnly:'آپ یہ حصہ صرف دیکھ سکتے ہیں — تبدیلی محفوظ نہیں ہوئی۔', viewBadge:'👁 صرف دیکھنے کے لیے — اس حصے میں اندراج تبدیل نہیں کر سکتے۔', noSections:'آپ کو ابھی کوئی حصہ نہیں دیا گیا۔ ایڈمن سے رسائی لیں۔', accHint:'رسائی نہیں = یہ حصہ اس یوزر سے چھپا رہے گا۔ صرف دیکھ سکے = دیکھ سکتا ہے، بدل نہیں سکتا۔ اندراج و تبدیلی = اندراج کر اور بدل سکتا ہے۔ حذف، بیک اپ بحالی اور ڈیٹا صاف کرنا صرف ایڈمن کر سکتا ہے۔ بعد میں ☁ سنک دبائیں۔',
+  newPwFor:'نیا پاس ورڈ برائے', delQ:'یوزر حذف کریں', lastAdmin:'کم از کم ایک فعال ایڈمن ہونا ضروری ہے۔', notSelf:'یہ آپ اپنے اکاؤنٹ کے ساتھ یہاں نہیں کر سکتے۔',
+  changeMy:'اپنا پاس ورڈ بدلیں', curPw:'موجودہ پاس ورڈ', newPw:'نیا پاس ورڈ', save:'محفوظ کریں', saved:'محفوظ ہو گیا۔', curWrong:'موجودہ پاس ورڈ غلط ہے۔',
+  adminOnly:'یہ صرف ایڈمن کر سکتا ہے۔ ایڈمن سے سائن ان کروائیں۔', close:'بند کریں', you:'آپ', signedAs:'سائن ان:',
+  usersHint:'ایڈمن سب کچھ کر سکتا ہے۔ محدود یوزر کے لیے رسائی دبائیں اور ہر حصے کے لیے چنیں: رسائی نہیں، صرف دیکھ سکے، یا اندراج و تبدیلی۔ حذف، بیک اپ بحالی، ڈیٹا صاف کرنا اور یوزر سنبھالنا صرف ایڈمن کا کام ہے۔ یوزرز ☁ سنک سے دوسری ڈیوائسز پر جاتے ہیں — یوزر شامل یا تبدیل کرنے کے بعد سنک دبائیں۔',
+  reSignIn:'یوزر اکاؤنٹس گوگل ڈرائیو سے اپ ڈیٹ ہوئے۔ دوبارہ سائن ان کریں۔', noCrypto:'یہ براؤزر پاس ورڈ محفوظ طریقے سے نہیں جانچ سکتا۔ ایپ کو https:// والے پتے سے کروم یا ایج میں کھولیں۔' }
+};
+function at(k){ return (AU[LANG]||AU.en)[k] || AU.en[k] || k; }
+const AUK = {sess:'al_auth_sess', keep:'al_auth_keep'};
+let CUR_USER = null;
+function auUsers(){ if(!Array.isArray(DB.users)) DB.users=[]; return DB.users; }
+function auNorm(n){ return String(n||'').trim().toLowerCase(); }
+function auFind(n){ const k=auNorm(n); return auUsers().find(u=>auNorm(u.name)===k); }
+function auB64(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+function auUnb64(s){ return Uint8Array.from(atob(s), c=>c.charCodeAt(0)); }
+async function auHash(pw, saltB64){
+  const salt = saltB64 ? auUnb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt, iterations:150000}, key, 256);
+  return {salt: auB64(salt), hash: auB64(bits)};
+}
+async function auCheck(u, pw){ if(!u || !u.salt) return false; const h = await auHash(pw, u.salt); return h.hash === u.hash; }
+function auIsAdmin(){ return !!(CUR_USER && CUR_USER.role==='admin'); }
+function auActiveAdmins(){ return auUsers().filter(u=>u.role==='admin' && !u.off); }
+/* sessions: tied to the user's current password, so a password change on any device signs the old sessions out */
+function auTok(u){ return JSON.stringify({id:u.id, h:String(u.hash).slice(0,16)}); }
+function auSetSession(u, keep){
+  try{ sessionStorage.setItem(AUK.sess, auTok(u)); }catch(e){}
+  try{ if(keep) localStorage.setItem(AUK.keep, JSON.stringify({t:auTok(u), exp:Date.now()+30*864e5})); else localStorage.removeItem(AUK.keep); }catch(e){}
+  CUR_USER = u;
+}
+function auFromTok(s){ try{ const o=JSON.parse(s); const u=auUsers().find(x=>x.id===o.id); return (u && !u.off && String(u.hash).slice(0,16)===o.h) ? u : null; }catch(e){ return null; } }
+function auRestore(){
+  let u=null; try{ u = auFromTok(sessionStorage.getItem(AUK.sess)); }catch(e){}
+  if(!u){ try{ const k=JSON.parse(localStorage.getItem(AUK.keep)||'null'); if(k && k.exp>Date.now()) u=auFromTok(k.t); }catch(e){} }
+  CUR_USER = u; return u;
+}
+function auLogout(){ CUR_USER=null; try{ sessionStorage.removeItem(AUK.sess); localStorage.removeItem(AUK.keep); }catch(e){} authStart(); }
+function auLock(on){ const w=document.querySelector('.wrap'); if(w) w.style.display = on ? 'none' : ''; }
+function authStart(){
+  ensureShape();
+  if(auUsers().length && auRestore()){ const g=document.getElementById('authGate'); if(g) g.remove(); auLock(false); applyLangChrome(); buildTabs(); if(auSecPerm()==='none'){ const f=auFirstTab(); if(f) active=f; } render(); return; }
+  CUR_USER=null; auLock(true); auGate();
+}
+/* called after data is replaced (sync download / restore): re-check who is signed in */
+function authAfterData(){
+  const was = CUR_USER; auRestore();
+  if(!CUR_USER){ if(was) alert(at('reSignIn')); authStart(); }
+  else if(!document.getElementById('authGate')) applyLangChrome();
+  else authStart();
+}
+function auGate(){
+  let g=document.getElementById('authGate'); if(g) g.remove();
+  g=document.createElement('div'); g.id='authGate'; g.className='authgate';
+  const setup = !auUsers().length;
+  g.innerHTML = `<div class="authbox card">
+    <div class="authlang"><button type="button" data-l="en" class="${LANG==='en'?'on':''}">English</button><button type="button" data-l="ur" class="${LANG==='ur'?'on':''}">اردو</button></div>
+    <div class="authlogo">🌾</div><h1 class="authh">${esc(t('appTitle'))}</h1>
+    <h2>${setup? at('setupTitle') : at('signIn')}</h2>
+    ${setup? `<div class="empty" style="font-size:.85rem;margin-bottom:8px;">${at('setupHint')}</div>`:''}
+    <form id="auForm" autocomplete="on">
+      <label>${at('user')}<input id="auU" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>${at('pass')}<input id="auP" type="password" autocomplete="${setup?'new-password':'current-password'}" required></label>
+      ${setup? `<label>${at('pass2')}<input id="auP2" type="password" autocomplete="new-password" required></label>`:''}
+      <label class="authkeep"><input type="checkbox" id="auKeep"> ${at('keep')}</label>
+      <div id="auMsg" class="symsg err"></div>
+      <button class="btn" type="submit" id="auGo">${setup? at('create') : at('signIn')}</button>
+    </form>
+    ${setup? `<div class="authsep">${at('orDrive')}</div><button class="btn secondary" type="button" id="auDrive">${at('fromDrive')}</button>`:''}
+  </div>`;
+  document.body.appendChild(g);
+  g.querySelectorAll('.authlang button').forEach(b=>b.onclick=()=>{ LANG=b.dataset.l; try{ localStorage.setItem(LKEY,LANG); }catch(e){} document.documentElement.dir = LANG==='ur'?'rtl':'ltr'; document.body.classList.toggle('lang-ur', LANG==='ur'); auGate(); });
+  const msg=g.querySelector('#auMsg'), go=g.querySelector('#auGo');
+  if(!(window.crypto && crypto.subtle)){ msg.textContent=at('noCrypto'); go.disabled=true; }
+  const dr=g.querySelector('#auDrive'); if(dr) dr.onclick=()=>openSync();
+  g.querySelector('#auU').focus();
+  g.querySelector('#auForm').onsubmit=async e=>{
+    e.preventDefault(); msg.textContent=''; go.disabled=true;
+    const n=g.querySelector('#auU').value.trim(), p=g.querySelector('#auP').value, keep=g.querySelector('#auKeep').checked;
+    try{
+      if(setup){
+        const p2=g.querySelector('#auP2').value;
+        if(n.length<3 || p.length<6){ msg.textContent=at('short'); return; }
+        if(p!==p2){ msg.textContent=at('noMatch'); return; }
+        const h=await auHash(p); const u={id:uid(), name:n, role:'admin', salt:h.salt, hash:h.hash, created:new Date().toISOString().slice(0,10)};
+        auUsers().push(u); save(true); auSetSession(u, keep); authStart();
+      } else {
+        const u=auFind(n);
+        if(!u || !(await auCheck(u,p))){ await new Promise(r=>setTimeout(r,900)); msg.textContent=at('wrong'); return; }
+        if(u.off){ msg.textContent=at('disabled'); return; }
+        auSetSession(u, keep); active = TAB_IDS.find(id=>auPerm(id)==='edit') || auFirstTab() || active; authStart();
+      }
+    } catch(err){ msg.textContent=err.message||String(err); }
+    finally{ go.disabled=false; }
+  };
+}
+function authHeader(lsw){
+  if(!CUR_USER) return;
+  const ub=document.createElement('button'); ub.className='themesw'; ub.type='button'; ub.id='userBtn';
+  ub.textContent='👤 '+CUR_USER.name; ub.title=at('account'); ub.onclick=openAccount; lsw.appendChild(ub);
+  const lo=document.createElement('button'); lo.className='themesw'; lo.type='button'; lo.id='logoutBtn';
+  lo.textContent='⎋ '+at('logout'); lo.onclick=auLogout; lsw.appendChild(lo);
+}
+function auModal(id, html){
+  let m=document.getElementById(id); if(m) m.remove();
+  m=document.createElement('div'); m.id=id; m.className='symodal';
+  m.innerHTML=`<div class="sybox card" style="max-width:640px;">${html}</div>`; document.body.appendChild(m);
+  m.onclick=e=>{ if(e.target===m) m.remove(); }; return m;
+}
+function openAccount(){
+  const admin=auIsAdmin();
+  const m=auModal('accModal', `<h2>👤 ${at('account')}</h2>
+    <div class="empty" style="font-size:.85rem;">${at('signedAs')} <b>${esc(CUR_USER.name)}</b> — ${admin?at('admin'):at('staff')}</div>
+    <h3 style="margin-top:12px;">${at('changeMy')}</h3>
+    <form id="cpForm" class="authgrid">
+      <label>${at('curPw')}<input type="password" id="cpCur" autocomplete="current-password" required></label>
+      <label>${at('newPw')}<input type="password" id="cpNew" autocomplete="new-password" required></label>
+      <label>${at('pass2')}<input type="password" id="cpNew2" autocomplete="new-password" required></label>
+      <div><button class="btn" type="submit">${at('save')}</button></div></form>
+    <div id="cpMsg" class="symsg"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+      ${admin?`<button class="btn" id="accUsers">👥 ${at('users')}</button>`:''}
+      <button class="btn secondary" id="accOut">⎋ ${at('logout')}</button>
+      <button class="btn secondary" id="accClose">${at('close')}</button></div>`);
+  const msg=m.querySelector('#cpMsg'), set=(s,c)=>{ msg.textContent=s; msg.className='symsg '+(c||''); };
+  m.querySelector('#accClose').onclick=()=>m.remove();
+  m.querySelector('#accOut').onclick=()=>{ m.remove(); auLogout(); };
+  const ub=m.querySelector('#accUsers'); if(ub) ub.onclick=()=>{ m.remove(); openUsers(); };
+  m.querySelector('#cpForm').onsubmit=async e=>{ e.preventDefault();
+    const cur=m.querySelector('#cpCur').value, n1=m.querySelector('#cpNew').value, n2=m.querySelector('#cpNew2').value;
+    if(n1.length<6){ set(at('short'),'err'); return; } if(n1!==n2){ set(at('noMatch'),'err'); return; }
+    if(!(await auCheck(CUR_USER,cur))){ set(at('curWrong'),'err'); return; }
+    const h=await auHash(n1); CUR_USER.salt=h.salt; CUR_USER.hash=h.hash; save(true);
+    auSetSession(CUR_USER, !!localStorage.getItem(AUK.keep)); m.querySelector('#cpForm').reset(); set(at('saved'),'ok'); };
+}
+function openUsers(){
+  if(!auIsAdmin()){ alert(at('adminOnly')); return; }
+  const rows = auUsers().map(u=>{ const me=u.id===CUR_USER.id;
+    return `<tr><td><b>${esc(u.name)}</b>${me?' <span class="empty">('+at('you')+')</span>':''}</td><td>${u.role==='admin'?at('admin'):at('staff')}</td>
+      <td>${u.off?'<span class="neg-txt">'+at('off')+'</span>':at('active')}</td>
+      <td><div style="display:flex;flex-wrap:wrap;gap:4px;min-width:150px;"><button class="btn secondary sm" data-a="pw" data-id="${u.id}">${at('resetPw')}</button>
+      ${u.role!=='admin'?`<button class="btn sm" data-a="acc" data-id="${u.id}">🔐 ${at('access')}</button>`:''}
+      ${me?'':`<button class="btn secondary sm" data-a="role" data-id="${u.id}">${u.role==='admin'?at('makeStaff'):at('makeAdmin')}</button>
+      <button class="btn secondary sm" data-a="off" data-id="${u.id}">${u.off?at('enable'):at('disable')}</button>
+      <button class="btn secondary sm" data-a="del" data-id="${u.id}">${at('del')}</button>`}</div></td></tr>`; }).join('');
+  const m=auModal('usersModal', `<h2>👥 ${at('usersTitle')}</h2>
+    <div class="empty" style="font-size:.82rem;">${at('usersHint')}</div>
+    <div style="overflow-x:auto;"><table style="margin:10px 0;"><tr><th>${at('user')}</th><th>${at('role')}</th><th>${at('status')}</th><th></th></tr>${rows}</table></div>
+    <h3>${at('addUser')}</h3>
+    <form id="nuForm" class="authgrid">
+      <label>${at('user')}<input id="nuU" autocomplete="off" autocapitalize="none" required></label>
+      <label>${at('pass')}<input id="nuP" type="password" autocomplete="new-password" required></label>
+      <label>${at('role')}<select id="nuR"><option value="staff">${at('staff')}</option><option value="admin">${at('admin')}</option></select></label>
+      <div><button class="btn" type="submit">${at('addUser')}</button></div></form>
+    <div id="nuMsg" class="symsg"></div>
+    <div style="margin-top:12px;"><button class="btn secondary" id="usClose">${at('close')}</button></div>`);
+  const msg=m.querySelector('#nuMsg'), set=(s,c)=>{ msg.textContent=s; msg.className='symsg '+(c||''); };
+  m.querySelector('#usClose').onclick=()=>m.remove();
+  m.querySelector('#nuForm').onsubmit=async e=>{ e.preventDefault();
+    const n=m.querySelector('#nuU').value.trim(), p=m.querySelector('#nuP').value, r=m.querySelector('#nuR').value;
+    if(n.length<3 || p.length<6){ set(at('short'),'err'); return; } if(auFind(n)){ set(at('taken'),'err'); return; }
+    const h=await auHash(p); const nu={id:uid(), name:n, role:r, salt:h.salt, hash:h.hash, created:new Date().toISOString().slice(0,10)};
+    if(r!=='admin') nu.perms=auPreset('view'); auUsers().push(nu);
+    save(true); if(r!=='admin') openAccess(nu); else openUsers(); };
+  m.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{
+    const u=auUsers().find(x=>x.id===b.dataset.id); if(!u) return; const a=b.dataset.a;
+    const isLastAdmin = u.role==='admin' && !u.off && auActiveAdmins().length<=1;
+    if(a==='acc'){ openAccess(u); return; }
+    if(a==='pw'){ const p=prompt(at('newPwFor')+' '+u.name+':'); if(p===null) return; if(p.length<6){ alert(at('short')); return; }
+      const h=await auHash(p); u.salt=h.salt; u.hash=h.hash; save(true); if(u.id===CUR_USER.id) auSetSession(u, !!localStorage.getItem(AUK.keep)); alert(at('saved')); }
+    else if(a==='role'){ if(isLastAdmin){ alert(at('lastAdmin')); return; } u.role = u.role==='admin'?'staff':'admin'; save(true); }
+    else if(a==='off'){ if(!u.off && isLastAdmin){ alert(at('lastAdmin')); return; } u.off=!u.off; save(true); }
+    else if(a==='del'){ if(isLastAdmin){ alert(at('lastAdmin')); return; } if(!confirm(at('delQ')+' "'+u.name+'"?')) return; DB.users=auUsers().filter(x=>x.id!==u.id); save(true); }
+    openUsers(); });
+}
+/* ===== v83: section access per user ===== */
+const AU_LEVEL={none:0, view:1, edit:2};
+function auPreset(k){ const o={}; TAB_IDS.forEach(id=>o[id] = k==='edit'?'edit':'view');
+  if(k==='purch'){ o['Purchases']='edit'; }
+  if(k==='sales'){ TAB_IDS.forEach(id=>o[id]='none'); o['Sales']='edit'; }
+  return o; }
+function auPerm(sec){ if(!CUR_USER || CUR_USER.role==='admin') return 'edit'; if(!CUR_USER.perms) return 'edit'; return CUR_USER.perms[sec]||'none'; }
+function auBest(a,b){ return AU_LEVEL[a]>=AU_LEVEL[b]?a:b; }
+function auSecPerm(a){ a=a||active;
+  if(a==='PartyDetail') return auPerm('Parties');
+  if(a==='LotDetail') return auBest(auPerm('Purchases'), auPerm('Stock'));
+  if(a==='BankDetail') return auPerm('Cash & Bank');
+  if(a==='Expenses') return auPerm('Vouchers');
+  if(a==='Reports') return auPerm('Trial Balance');
+  return auPerm(a); }
+function auFirstTab(){ return TAB_IDS.find(id=>auPerm(id)!=='none') || null; }
+let AU_BLOCKED=0;
+let AU_INPUT=0; ['pointerdown','keydown','change','submit'].forEach(ev=>document.addEventListener(ev,()=>{ AU_INPUT=Date.now(); },true));
+function auBlockSave(){ // limited user changed data in a view-only section: undo it
+  if(Date.now()-AU_INPUT > 3000) return;   // automatic housekeeping save while viewing: just don't store it
+  const now=Date.now(), recent = now-AU_BLOCKED < 1500; AU_BLOCKED=now;
+  try{ DB = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!recent){ alert(at('viewOnly')); setTimeout(render,0); } }
+function openAccess(u){
+  if(!auIsAdmin()){ alert(at('adminOnly')); return; }
+  const P = Object.assign({}, u.perms || auPreset('edit'));
+  const opt=(id,v)=>['none','view','edit'].map(k=>`<label class="acopt"><input type="radio" name="ac_${TAB_IDS.indexOf(id)}" value="${k}" ${P[id]===k?'checked':''}> ${at('p'+k[0].toUpperCase()+k.slice(1))}</label>`).join('');
+  const m=auModal('accessModal', `<h2>🔐 ${at('accessTitle')} ${esc(u.name)}</h2>
+    <div class="empty" style="font-size:.82rem;">${at('accHint')}</div>
+    <div style="margin:10px 0 6px;font-size:.82rem;">${at('presets')}:</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <button class="btn secondary sm" data-pr="purch">${at('prPurch')}</button><button class="btn secondary sm" data-pr="sales">${at('prSales')}</button>
+      <button class="btn secondary sm" data-pr="view">${at('prView')}</button><button class="btn secondary sm" data-pr="edit">${at('prAll')}</button></div>
+    <table style="margin:10px 0;"><tr><th>${at('section')}</th><th></th></tr>
+    ${TAB_IDS.map((id,i)=>`<tr><td><b>${esc(t(TAB_KEYS[i]))}</b></td><td><div class="acrow">${opt(id)}</div></td></tr>`).join('')}</table>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn" id="acSave">${at('save')}</button><button class="btn secondary" id="acBack">${at('close')}</button></div>`);
+  m.querySelectorAll('[data-pr]').forEach(b=>b.onclick=()=>{ const pr=auPreset(b.dataset.pr);
+    TAB_IDS.forEach((id,i)=>{ const r=m.querySelector(`input[name="ac_${i}"][value="${pr[id]}"]`); if(r) r.checked=true; }); });
+  m.querySelector('#acBack').onclick=()=>{ m.remove(); openUsers(); };
+  m.querySelector('#acSave').onclick=()=>{ const np={}; TAB_IDS.forEach((id,i)=>{ const r=m.querySelector(`input[name="ac_${i}"]:checked`); np[id]=r?r.value:'none'; });
+    u.perms=np; save(true); m.remove(); openUsers(); };
+}
 /* installable app */
 let DEFER_INSTALL=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); DEFER_INSTALL=e; if(typeof applyLangChrome==='function') applyLangChrome(); });
@@ -529,6 +782,7 @@ function modeOptions(selectedMode, allowCredit){ return (allowCredit?'<option va
 function modeLabel(mode){ return mode==='jv' ? t('viaJV') : mode==='opening' ? t('obStockTag') : mode==='credit' ? t('credit') : mode==='cash' ? t('cash') : bankName(mode); }
 function modeClass(mode){ return mode==='credit' ? 'credit' : mode==='cash' ? 'cash' : 'bank'; }
 function requirePin(actionKey){
+  if(CUR_USER && CUR_USER.role!=='admin'){ alert(at('adminOnly')); return false; }
   const p = window.prompt(t('enterPin')+' '+t(actionKey)+':');
   if(p===null) return false;
   if(p !== '7576'){ alert(t('incorrectPin')); return false; }
@@ -1091,6 +1345,7 @@ function applyLangChrome(){
   lsw.appendChild(sb);
   const yb = document.createElement('button'); yb.className='themesw syncbtn'; yb.type='button'; yb.id='syncBtn';
   yb.textContent = '☁ '+t('sySync'); yb.onclick=openSync; lsw.appendChild(yb); syBadge();
+  authHeader(lsw);
   if(DEFER_INSTALL){ const ib=document.createElement('button'); ib.className='themesw'; ib.type='button';
     ib.textContent='📲 '+t('syInstall'); ib.onclick=async()=>{ const d=DEFER_INSTALL; DEFER_INSTALL=null; d.prompt(); try{ await d.userChoice; }catch(e){} applyLangChrome(); };
     lsw.appendChild(ib); }
@@ -1103,6 +1358,7 @@ const tabsEl = document.getElementById('tabs');
 function buildTabs(){
   tabsEl.innerHTML='';
   TAB_IDS.forEach((id,i)=>{
+    if(auPerm(id)==='none') return;
     const b=document.createElement('button');
     b.textContent=t(TAB_KEYS[i]); b.dataset.id=id;
     b.onclick=()=>{active=id; render();};
@@ -2060,6 +2316,8 @@ function renderFilterBar(){
 // ---------- render dispatch ----------
 function render(){
   ensureShape();
+  if(CUR_USER && auSecPerm()==='none'){ const f=auFirstTab(); if(f) active=f; else { buildTabs(); const v0=document.getElementById('view'); document.getElementById('filterBar').innerHTML=''; v0.innerHTML='<div class="card empty" style="padding:24px;">'+esc(at('noSections'))+'</div>'; return; } }
+  if(tabsEl.children.length !== TAB_IDS.filter(id=>auPerm(id)!=='none').length) buildTabs();
   syncTabs();
   renderFilterBar();
   const v = document.getElementById('view');
@@ -2079,6 +2337,15 @@ function render(){
   else if(active==='Reports') renderReports(v);
   else if(active==='Parties') renderParties(v);
   wireCbPanel(v);
+  if(CUR_USER && !auIsAdmin() && auPerm('Trial Balance')==='none'){ // no reporting access: hide cost & profit columns
+    const hx=/cost per unit|p&l|profit|landed cost|margin|لاگت|منافع|نفع/i;
+    v.querySelectorAll('table').forEach(tb=>{ const hr=tb.querySelector('tr'); if(!hr) return; const idx=[];
+      [...hr.children].forEach((c,i)=>{ if(hx.test(c.textContent)) idx.push(i); });
+      if(idx.length && [...hr.children].every(c=>(c.colSpan||1)===1)) tb.querySelectorAll('tr').forEach(r=>{ if(r.children.length===hr.children.length) idx.forEach(i=>{ if(r.children[i]) r.children[i].style.display='none'; }); }); });
+    v.querySelectorAll('.stat,.kpi').forEach(el=>{ if(hx.test(el.textContent)) el.style.display='none'; }); }
+  if(CUR_USER && auSecPerm()==='view'){ const bn=document.createElement('div'); bn.className='robanner'; bn.textContent=at('viewBadge'); v.prepend(bn);
+    const rx=/^(\+|＋)|save|add |^add|post|delete|remove|import|restore|reset|update|edit|محفوظ|حذف|شامل|پوسٹ|درست|بحال/i;
+    v.querySelectorAll('button').forEach(b=>{ if(rx.test(b.textContent.trim())) b.disabled=true; }); }
 }
 
 // ---------- stock movement for the chosen period: Opening + Purchases − Sales − Other out = Closing ----------
@@ -4670,13 +4937,15 @@ function renderCashBank(v){
       const n = data.parties.length+' '+t('restoreParties')+', '+data.purchases.length+' '+t('restorePurch')+', '+data.sales.length+' '+t('restoreSales');
       if(!confirm(t('restoreQ').replace('{n}',n))) { e.target.value=''; return; }
       if(!requirePin('restoreJson')){ e.target.value=''; return; }
-      DB = data; ensureShape(); save(); alert(t('restoreDone')); render(); };
+      if(!Array.isArray(data.users)||!data.users.length) data.users = auUsers().slice();
+      DB = data; ensureShape(); save(); alert(t('restoreDone')); render(); authAfterData(); };
     rd.readAsText(file); };
   v.querySelector('#exportXlsBtn').onclick=exportExcelStatement;
   v.querySelector('#resetBtn').onclick=()=>{
     if(!requirePin('resetAll')) return;
     if(!confirm(LANG==='ur'?'یہ ہر فریق، خریداری، فروخت، خرچہ اور بینک اکاؤنٹ مستقل طور پر مٹا دے گا۔ جاری رکھیں؟':'This will permanently erase EVERY party, purchase, sale, expense and bank account, and reset opening balances to zero. This cannot be undone. Continue?')) return;
-    DB = {parties:[], purchases:[], sales:[], expenses:[], payments:[], banks:[], recon:{}, transfers:[], gl:[], opening:{cash:0, date:new Date().toISOString().slice(0,10)}};
+    const keepUsers = auUsers().slice();
+    DB = {parties:[], purchases:[], sales:[], expenses:[], payments:[], banks:[], recon:{}, transfers:[], gl:[], users:keepUsers, opening:{cash:0, date:new Date().toISOString().slice(0,10)}};
     save(); render();
   };
 }
@@ -5902,9 +6171,10 @@ function renderReports(v){
   draw();
 }
 
+document.querySelector('.wrap').style.display='none';
 applyLangChrome();
 buildTabs();
-render();
+authStart();
 </script>
 </body>
 </html>
