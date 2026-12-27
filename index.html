@@ -329,6 +329,7 @@ footer.note{opacity:.8;}
   header.top h1::before,.card > h2:first-child::before{display:none;}
 }
 
+td.puParty{min-width:140px;} td.puParty .plink{font-weight:700;font-size:1.02rem;color:var(--soil);text-decoration:none;text-align:start;line-height:1.3;} td.puParty .plink:hover{text-decoration:underline;}
 .smv tfoot td{font-weight:700;border-top:2px solid var(--accent);background:var(--raise);}
 .smv thead tr:first-child th[colspan]{border-bottom:1px solid var(--line);}
 tr.ptot td{border-top:2px solid var(--accent);}
@@ -2613,7 +2614,7 @@ function stockMoveHTML(){
 // ---------- Dashboard ----------
 /* ===== v87: easy mode — home buttons, plain khata wording, roznamcha, WhatsApp ===== */
 const EZ = {
-en:{ fAllParty:'All parties', fAllProd:'All products', fAllStock:'Stock: all', fInStock:'In stock (balance left)', fNilStock:'Nil stock (fully sold)', fClear:'Clear filters', fShowing:'Showing {n} of {t} lots', quick:'What do you want to do?', glance:'At a glance', fullReport:'📊 Full summary and reports',
+en:{ openKhata:'Open this party’s khata', fAllParty:'All parties', fAllProd:'All products', fAllStock:'Stock: all', fInStock:'In stock (balance left)', fNilStock:'Nil stock (fully sold)', fClear:'Clear filters', fShowing:'Showing {n} of {t} lots', quick:'What do you want to do?', glance:'At a glance', fullReport:'📊 Full summary and reports',
   aPurch:'New purchase', aPurchS:'Goods you bought', aSale:'New sale', aSaleS:'Goods you sold',
   aRecv:'Receive money', aRecvS:'A party paid you', aPay:'Pay money', aPayS:'You paid a party',
   aExp:'Expense', aExpS:'Kharcha — rent, labour…', aKhata:'Party khata', aKhataS:'Who owes what',
@@ -2631,7 +2632,7 @@ en:{ fAllParty:'All parties', fAllProd:'All products', fAllStock:'Stock: all', f
   cPurch:'Credit purchase', cSale:'Credit sale', print:'🖨 Print',
   wa:'📲 WhatsApp', waBal:'Balance', waTheyOwe:'You have to pay us', waWeOwe:'We have to pay you', waSettled:'Account is settled',
   waLast:'Last entries', waThanks:'Thank you.', waNoPhone:'No phone number saved for this party — WhatsApp will ask you to pick the contact.' },
-ur:{ fAllParty:'تمام فریقین', fAllProd:'تمام اشیاء', fAllStock:'اسٹاک: سب', fInStock:'اسٹاک موجود (بقایا)', fNilStock:'اسٹاک صفر (مکمل فروخت)', fClear:'فلٹر صاف کریں', fShowing:'{t} میں سے {n} لاٹ', quick:'آپ کیا کرنا چاہتے ہیں؟', glance:'ایک نظر میں', fullReport:'📊 مکمل خلاصہ اور رپورٹس',
+ur:{ openKhata:'اس فریق کا کھاتہ کھولیں', fAllParty:'تمام فریقین', fAllProd:'تمام اشیاء', fAllStock:'اسٹاک: سب', fInStock:'اسٹاک موجود (بقایا)', fNilStock:'اسٹاک صفر (مکمل فروخت)', fClear:'فلٹر صاف کریں', fShowing:'{t} میں سے {n} لاٹ', quick:'آپ کیا کرنا چاہتے ہیں؟', glance:'ایک نظر میں', fullReport:'📊 مکمل خلاصہ اور رپورٹس',
   aPurch:'نئی خریداری', aPurchS:'جو مال خریدا', aSale:'نئی فروخت', aSaleS:'جو مال بیچا',
   aRecv:'رقم وصول', aRecvS:'فریق نے رقم دی', aPay:'رقم ادا', aPayS:'آپ نے فریق کو دی',
   aExp:'خرچہ', aExpS:'کرایہ، مزدوری وغیرہ', aKhata:'فریق کا کھاتہ', aKhataS:'کس سے لینا، کس کو دینا',
@@ -3087,7 +3088,7 @@ function renderPurchases(v){
     <div class="tablewrap"><table><tr><th>${t('date')}</th><th>${t('invoiceCol')}</th><th>${t('party')}</th><th>${t('product')}</th><th>${t('statusCol')}</th><th>${t('qty')}</th><th>${t('remainingQty')}</th><th>${rs('rate')}</th><th>${rs('cost')}</th><th>${t('paidVia')}</th><th>${rs('paidCol')}</th><th>${rs('balCol')}</th><th>${t('area')}</th><th>${t('season')}</th><th></th></tr>
     ${puFiltered().sort(byStockThenName).map(p=>{ const ps=lotPayStatus(p), bal=lotBalAmt(p), pays=lotPayments(p);
       return `<tr>
-      <td>${fd(p.date)}</td><td>${invCell(p)}</td><td>${p.partyId?esc(lotPartyLabel(p)):`<span class="badge bank">${esc(lotPartyLabel(p))}</span>`}</td>
+      <td>${fd(p.date)}</td><td>${invCell(p)}</td><td class="puParty">${p.partyId?`<button class="plink" data-pparty="${esc(p.partyId)}" title="${esc(ez('openKhata'))}">${esc(lotPartyLabel(p))}</button>`:`<span class="badge bank">${esc(lotPartyLabel(p))}</span>`}</td>
       <td><button class="plink" data-lot="${p.id}">${esc(p.product)}</button>${isCommission(p)?`<div style="font-size:.72rem;color:var(--muted);">${t('dealCommission')} — ${commDesc(p)}</div>`:''}${p.ptype==='Store'?`<div style="font-size:.72rem;color:var(--muted);">${t('typeStore')}</div>`:''}</td>
       <td><span class="badge ${lotStatus(p).cls}">${t(lotStatus(p).k)}</span></td>
       <td class="num">${uTxt(batchQtyKg(p),p.unit)}</td>
@@ -3140,6 +3141,7 @@ function renderPurchases(v){
   };
   v.querySelectorAll('#puFlt select').forEach(sl=>sl.onchange=()=>{ const y=scrollY; PUF[sl.dataset.f]=sl.value; render(); scrollTo(0,y); });
   const pfc=v.querySelector('#puFltClear'); if(pfc) pfc.onclick=()=>{ const y=scrollY; PUF={party:'',prod:'',stock:'',area:'',season:''}; render(); scrollTo(0,y); };
+  v.querySelectorAll('[data-pparty]').forEach(el=>el.onclick=()=>openParty(el.dataset.pparty));
   v.querySelectorAll('[data-lot]').forEach(el=>el.onclick=()=>openLot(el.dataset.lot,'Purchases'));
   v.querySelectorAll('[data-paypur]').forEach(b=>b.onclick=()=>{
     const p=lotById(b.dataset.paypur); if(p && isCommission(p)){ openLot(p.id,'Purchases'); return; }   // arhat lots settle on the lot page
