@@ -348,6 +348,28 @@ tr.ptot td{border-top:2px solid var(--accent);}
 .symsg.ok{color:var(--green,#3fb27f);} .symsg.err{color:var(--red,#e5484d);}
 @media (max-width:640px){ header.top{flex-direction:column;align-items:flex-start;} header.top > div:last-child{align-items:flex-start !important;} #langsw{justify-content:flex-start;} }
 @media print{ #syncBtn,#userBtn,#logoutBtn,#cloudBtn,#newDataBar{display:none;} }
+.eztiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
+.eztile{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise);color:var(--ink);cursor:pointer;text-align:start;font:inherit;transition:transform .08s,border-color .15s;}
+.eztile:hover{border-color:var(--accent);transform:translateY(-1px);} .eztile:active{transform:scale(.98);}
+.eztile .i{font-size:1.7rem;line-height:1;} .eztile .t{font-weight:700;font-size:1rem;} .eztile .s{font-size:.76rem;color:var(--muted);}
+.ezsums{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;}
+.ezsum{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);text-align:start;font:inherit;cursor:pointer;}
+.ezsum:not([data-ez]){cursor:default;} .ezsum .l{font-size:.8rem;color:var(--muted);} .ezsum .v{font-size:1.25rem;font-weight:700;font-family:Arial,Helvetica,sans-serif;} .ezsum .s{font-size:.72rem;color:var(--muted);}
+.ezsum.pos{border-inline-start:4px solid #22a06b;} .ezsum.neg{border-inline-start:4px solid #d9534f;}
+details.dashmore{margin-top:6px;} details.dashmore > summary{cursor:pointer;font-weight:700;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:var(--raise);list-style:none;margin-bottom:12px;}
+details.dashmore > summary::-webkit-details-marker{display:none;} details.dashmore > summary::after{content:' ▾';} details.dashmore[open] > summary::after{content:' ▴';}
+.ezw{font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:8px;white-space:nowrap;} .ezw.lena{background:rgba(34,160,107,.15);color:#178a5a;} .ezw.dena{background:rgba(217,83,79,.15);color:#c9302c;}
+.ezhs{font-size:.68rem;font-weight:400;opacity:.8;}
+body.lang-ur .eztile .t{font-size:1.02rem;line-height:1.8;} body.lang-ur .eztile .s, body.lang-ur .ezsum .s{line-height:1.7;}
+@media (max-width:640px){
+  nav.tabs{flex-wrap:nowrap !important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+  nav.tabs::-webkit-scrollbar{display:none;} nav.tabs button{flex:0 0 auto;white-space:nowrap;}
+  #ledgerCard .tablewrap > table, #dayCard .tablewrap > table{min-width:680px;}
+  #ledgerCard td:first-child{white-space:nowrap;}
+  #ledgerCard td:nth-child(2){min-width:170px;}
+}
+@media (max-width:640px){ .eztiles{grid-template-columns:repeat(3,1fr);gap:8px;} .eztile{padding:10px 8px;align-items:center;text-align:center;} .eztile .s{display:none;} .eztile .t{font-size:.86rem;} .ezsums{grid-template-columns:repeat(2,1fr);} }
+@media print{ .ezw{background:none !important;color:#000 !important;padding:0;} .ezhome, details.dashmore > summary{display:none;} }
 .cloudst{font-size:.75rem;} .cloudst.warn{color:#b45309;border-color:#f59e0b;}
 .newdata{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink,#0d1b2e);color:#fff;padding:8px 10px 8px 16px;border-radius:24px;display:flex;gap:10px;align-items:center;z-index:8000;box-shadow:0 6px 20px rgba(0,0,0,.3);font-size:.85rem;}
 .authgate{position:fixed;inset:0;background:var(--cream);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px;overflow:auto;}
@@ -920,6 +942,7 @@ function auSecPerm(a){ a=a||active;
   if(a==='BankDetail') return auPerm('Cash & Bank');
   if(a==='Expenses') return auPerm('Vouchers');
   if(a==='Reports') return auPerm('Trial Balance');
+  if(a==='DayBook') return auBest(auPerm('Cash & Bank'), auPerm('Trial Balance'));
   return auPerm(a); }
 function auFirstTab(){ return TAB_IDS.find(id=>auPerm(id)!=='none') || null; }
 let AU_BLOCKED=0;
@@ -993,9 +1016,9 @@ const I18N = {
 en:{
   appTitle:'Al-Abbas Corporation', appSub:'Agricultural trading & profit book',
   dataNote:'Saved online — every signed-in user sees the same data.',
-  footerNote:'All figures stay on this device. Use Export in Cash & Bank to back up your data.',
-  tabDashboard:'Dashboard', tabPurchases:'Purchases', tabSales:'Sales', tabExpenses:'Expenses',
-  tabCashBank:'Cash & Bank', tabTrialBalance:'Accounts & Reports', tabReports:'Reports', tabParties:'Parties',
+  footerNote:'Your data is saved online and shared by everyone you have given access to. You can still download a backup in Cash & Bank.',
+  tabDashboard:'Home', tabPurchases:'Purchases', tabSales:'Sales', tabExpenses:'Expenses',
+  tabCashBank:'Cash & Bank', tabTrialBalance:'Reports', tabReports:'Reports', tabParties:'Parties / Khata',
   cash:'Cash', bankRemoved:'Bank (removed)', enterPin:'Enter PIN to', incorrectPin:'Incorrect PIN.',
   totalSales:'Total Sales', cashInHand:'Cash in Hand', bankBalanceAll:'Bank Balance (All Accounts)',
   totalPurchases:'Total Purchases', totalExpenses:'Total Expenses', overallPL:'Overall Profit / Loss',
@@ -1062,7 +1085,7 @@ en:{
   commMode:'Commission type', commPercent:'Percentage of value', commFixed:'Fixed amount (Rs.)', commAmtLbl:'Commission amount',
   shortageLine:'Shortage/deduction', shortageCol:'Shortage/deduction', noLot:'— not linked to a lot —',
   shortHint:'Gross clears the party balance; the shortage/deduction is recorded separately and only the net amount moves in cash/bank.',
-  credit:'Credit', tabPayments:'Payments', newPayment:'New payment / receipt', editPaymentTitle:'Edit payment',
+  credit:'Credit', tabPayments:'Receive / Pay', newPayment:'New payment / receipt', editPaymentTitle:'Edit payment',
   direction:'Direction', dirPaid:'Paid to party', dirReceived:'Received from party', note:'Note',
   addPayment:'Add entry', allPayments:'Payments & receipts', noPayments:'No payments recorded yet.',
   buyerParty:'Buyer (party)', notListed:'— not in party list —', creditNeedsParty:'A credit sale needs a buyer from your party list. Please pick one.',
@@ -1218,9 +1241,9 @@ en:{
 ur:{
   appTitle:'العباس کارپوریشن', appSub:'زرعی تجارت اور منافع کی کتاب',
   dataNote:'آن لائن محفوظ — ہر سائن ان یوزر ایک ہی ڈیٹا دیکھتا ہے۔',
-  footerNote:'تمام اعداد و شمار اسی ڈیوائس پر رہتے ہیں۔ ڈیٹا محفوظ کرنے کے لیے کیش اینڈ بینک میں ایکسپورٹ استعمال کریں۔',
-  tabDashboard:'ڈیش بورڈ', tabPurchases:'خریداری', tabSales:'فروخت', tabExpenses:'اخراجات',
-  tabCashBank:'نقد اور بینک', tabTrialBalance:'اکاؤنٹس و رپورٹس', tabReports:'رپورٹس', tabParties:'فریقین',
+  footerNote:'آپ کا ڈیٹا آن لائن محفوظ ہے اور ان سب کو نظر آتا ہے جنہیں آپ نے رسائی دی ہے۔ بیک اپ اب بھی نقد اور بینک میں سے ڈاؤن لوڈ کر سکتے ہیں۔',
+  tabDashboard:'ہوم', tabPurchases:'خریداری', tabSales:'فروخت', tabExpenses:'اخراجات',
+  tabCashBank:'نقد اور بینک', tabTrialBalance:'رپورٹس', tabReports:'رپورٹس', tabParties:'فریقین / کھاتے',
   cash:'نقد', bankRemoved:'بینک (حذف شدہ)', enterPin:'پن درج کریں برائے', incorrectPin:'غلط پن۔',
   totalSales:'کل فروخت', cashInHand:'ہاتھ میں نقدی', bankBalanceAll:'بینک بیلنس (تمام اکاؤنٹس)',
   totalPurchases:'کل خریداری', totalExpenses:'کل اخراجات', overallPL:'مجموعی منافع / نقصان',
@@ -1287,7 +1310,7 @@ ur:{
   commMode:'کمیشن کی قسم', commPercent:'مالیت کا فیصد', commFixed:'مقررہ رقم (روپے)', commAmtLbl:'کمیشن کی رقم',
   shortageLine:'کمی/کٹوتی', shortageCol:'کمی/کٹوتی', noLot:'— کسی لاٹ سے منسلک نہیں —',
   shortHint:'کل رقم فریق کا بیلنس صاف کرتی ہے؛ کمی/کٹوتی الگ درج ہوتی ہے اور نقد/بینک میں صرف خالص رقم آتی ہے۔',
-  credit:'ادھار', tabPayments:'ادائیگیاں', newPayment:'نئی ادائیگی / وصولی', editPaymentTitle:'ادائیگی میں ترمیم',
+  credit:'ادھار', tabPayments:'وصولی / ادائیگی', newPayment:'نئی ادائیگی / وصولی', editPaymentTitle:'ادائیگی میں ترمیم',
   direction:'سمت', dirPaid:'فریق کو ادا کیا', dirReceived:'فریق سے وصول کیا', note:'نوٹ',
   addPayment:'اندراج شامل کریں', allPayments:'ادائیگیاں اور وصولیاں', noPayments:'ابھی تک کوئی ادائیگی درج نہیں۔',
   buyerParty:'خریدار (فریق)', notListed:'— فہرست میں نہیں —', creditNeedsParty:'ادھار فروخت کے لیے فریقین کی فہرست سے خریدار منتخب کریں۔',
@@ -1545,7 +1568,7 @@ function buildTabs(){
   TAB_IDS.forEach((id,i)=>{
     if(auPerm(id)==='none') return;
     const b=document.createElement('button');
-    b.textContent=t(TAB_KEYS[i]); b.dataset.id=id;
+    b.textContent=(TAB_ICONS[id]?TAB_ICONS[id]+' ':'')+t(TAB_KEYS[i]); b.dataset.id=id;
     b.onclick=()=>{active=id; render();};
     tabsEl.appendChild(b);
   });
@@ -2504,7 +2527,7 @@ function render(){
   if(CUR_USER && auSecPerm()==='none'){ const f=auFirstTab(); if(f) active=f; else { buildTabs(); const v0=document.getElementById('view'); document.getElementById('filterBar').innerHTML=''; v0.innerHTML='<div class="card empty" style="padding:24px;">'+esc(at('noSections'))+'</div>'; return; } }
   if(tabsEl.children.length !== TAB_IDS.filter(id=>auPerm(id)!=='none').length) buildTabs();
   syncTabs();
-  renderFilterBar();
+  renderFilterBar(); { const fb0=document.getElementById('filterBar'); if(fb0 && active!=='Dashboard') fb0.style.display=''; }
   const v = document.getElementById('view');
   v.innerHTML = '';
   if(active==='Dashboard') renderDashboard(v);
@@ -2521,6 +2544,7 @@ function render(){
   else if(active==='Trial Balance') renderTrialBalance(v);
   else if(active==='Reports') renderReports(v);
   else if(active==='Parties') renderParties(v);
+  else if(active==='DayBook') renderDayBook(v);
   wireCbPanel(v);
   if(CUR_USER && !auIsAdmin() && auPerm('Trial Balance')==='none'){ // no reporting access: hide cost & profit columns
     const hx=/cost per unit|p&l|profit|landed cost|margin|لاگت|منافع|نفع/i;
@@ -2587,6 +2611,158 @@ function stockMoveHTML(){
   <div class="empty" style="font-size:.78rem;padding-bottom:0;">${t('smNote')}</div>`;
 }
 // ---------- Dashboard ----------
+/* ===== v87: easy mode — home buttons, plain khata wording, roznamcha, WhatsApp ===== */
+const EZ = {
+en:{ quick:'What do you want to do?', glance:'At a glance', fullReport:'📊 Full summary and reports',
+  aPurch:'New purchase', aPurchS:'Goods you bought', aSale:'New sale', aSaleS:'Goods you sold',
+  aRecv:'Receive money', aRecvS:'A party paid you', aPay:'Pay money', aPayS:'You paid a party',
+  aExp:'Expense', aExpS:'Kharcha — rent, labour…', aKhata:'Party khata', aKhataS:'Who owes what',
+  aStock:'Stock', aStockS:'Goods in godam', aDay:'Roznamcha', aDayS:'Everything of one day',
+  aRep:'Reports', aRepS:'Profit, balance sheet',
+  cashNow:'Cash in hand', bankNow:'Money in banks', toGet:'To receive', toGetS:'parties owe you', toPay:'To pay', toPayS:'you owe parties',
+  stockNow:'Stock value', stockNowS:'goods in godam', todaySale:'Sold today', todayPurch:'Bought today',
+  lena:'to receive', dena:'to pay', drH:'Debit (Rs.)', drS:'they owe more', crH:'Credit (Rs.)', crS:'they paid / gave', balH:'Balance (Rs.)',
+  ledgerNote2:'“to receive” = this party has to pay you. “to pay” = you have to pay this party. Cash and bank deals are listed for the record but do not change the balance.',
+  dayTitle:'Roznamcha — day book', dayHint:'Everything that happened on one day: money in, money out, and credit deals.',
+  prev:'‹ Previous day', next:'Next day ›', today:'Today', back:'‹ Home',
+  colAcct:'', colOpen:'Opening', colIn:'Money in', colOut:'Money out', colClose:'Closing', rowCash:'Cash', rowBank:'Banks',
+  cbTbl:'Money in and out', crTbl:'Credit deals (no money moved yet)', detail:'Detail', via:'Cash / bank',
+  inCol:'In (Rs.)', outCol:'Out (Rs.)', amtCol:'Amount (Rs.)', noDay:'Nothing was entered on this day.',
+  cPurch:'Credit purchase', cSale:'Credit sale', print:'🖨 Print',
+  wa:'📲 WhatsApp', waBal:'Balance', waTheyOwe:'You have to pay us', waWeOwe:'We have to pay you', waSettled:'Account is settled',
+  waLast:'Last entries', waThanks:'Thank you.', waNoPhone:'No phone number saved for this party — WhatsApp will ask you to pick the contact.' },
+ur:{ quick:'آپ کیا کرنا چاہتے ہیں؟', glance:'ایک نظر میں', fullReport:'📊 مکمل خلاصہ اور رپورٹس',
+  aPurch:'نئی خریداری', aPurchS:'جو مال خریدا', aSale:'نئی فروخت', aSaleS:'جو مال بیچا',
+  aRecv:'رقم وصول', aRecvS:'فریق نے رقم دی', aPay:'رقم ادا', aPayS:'آپ نے فریق کو دی',
+  aExp:'خرچہ', aExpS:'کرایہ، مزدوری وغیرہ', aKhata:'فریق کا کھاتہ', aKhataS:'کس سے لینا، کس کو دینا',
+  aStock:'اسٹاک', aStockS:'گودام میں مال', aDay:'روزنامچہ', aDayS:'ایک دن کا سارا حساب',
+  aRep:'رپورٹس', aRepS:'نفع نقصان، بیلنس شیٹ',
+  cashNow:'نقد رقم', bankNow:'بینکوں میں رقم', toGet:'لینا ہے', toGetS:'فریقین نے آپ کو دینا ہے', toPay:'دینا ہے', toPayS:'آپ نے فریقین کو دینا ہے',
+  stockNow:'اسٹاک کی مالیت', stockNowS:'گودام میں مال', todaySale:'آج کی فروخت', todayPurch:'آج کی خریداری',
+  lena:'لینا', dena:'دینا', drH:'بنام (Rs.)', drS:'اس کے ذمے بڑھا', crH:'جمع (Rs.)', crS:'اس نے دیا', balH:'بقایا (Rs.)',
+  ledgerNote2:'”لینا“ = یہ فریق آپ کو رقم دے گا۔ ”دینا“ = آپ نے اس فریق کو رقم دینی ہے۔ نقد اور بینک والے سودے ریکارڈ کے لیے دکھائے گئے ہیں، بقایا پر اثر نہیں ڈالتے۔',
+  dayTitle:'روزنامچہ', dayHint:'ایک دن میں جو کچھ ہوا: رقم آئی، رقم گئی، اور ادھار کے سودے۔',
+  prev:'‹ پچھلا دن', next:'اگلا دن ›', today:'آج', back:'‹ ہوم',
+  colAcct:'', colOpen:'ابتدائی', colIn:'آمد', colOut:'خرچ', colClose:'اختتامی', rowCash:'نقد', rowBank:'بینک',
+  cbTbl:'رقم کی آمد و خرچ', crTbl:'ادھار کے سودے (ابھی رقم نہیں آئی/گئی)', detail:'تفصیل', via:'نقد / بینک',
+  inCol:'آمد (Rs.)', outCol:'خرچ (Rs.)', amtCol:'رقم (Rs.)', noDay:'اس دن کوئی اندراج نہیں ہوا۔',
+  cPurch:'ادھار خریداری', cSale:'ادھار فروخت', print:'🖨 پرنٹ',
+  wa:'📲 واٹس ایپ', waBal:'بقایا', waTheyOwe:'آپ نے ہمیں ادا کرنا ہے', waWeOwe:'ہم نے آپ کو ادا کرنا ہے', waSettled:'حساب برابر ہے',
+  waLast:'آخری اندراجات', waThanks:'شکریہ۔', waNoPhone:'اس فریق کا فون نمبر محفوظ نہیں — واٹس ایپ آپ سے رابطہ منتخب کرنے کو کہے گا۔' }
+};
+function ez(k){ return (EZ[LANG]||EZ.en)[k] || EZ.en[k] || k; }
+const TAB_ICONS = {'Dashboard':'🏠','Purchases':'🛒','Sales':'💰','Stock':'📦','Payments':'💵','Vouchers':'🧾','Cash & Bank':'🏦','Trial Balance':'📊','Parties':'👥'};
+const ezToday = () => new Date().toISOString().slice(0,10);
+/* balance shown as an amount plus plain words, never as a minus sign */
+function ezBal(b, strong){ b=Number(b)||0; if(Math.abs(b)<0.005) return '—';
+  return `<span class="${b>0?'pos-txt':'neg-txt'}"${strong?' style="font-weight:700;"':''}>${Math.abs(b).toLocaleString('en-US',{maximumFractionDigits:2})}</span> <span class="ezw ${b>0?'lena':'dena'}">${b>0?ez('lena'):ez('dena')}</span>`; }
+let EZ_DIR = '';
+function ezGo(id){ if(id==='Recv'||id==='Pay'){ EZ_DIR = id==='Recv'?'Received':'Paid'; id='Payments'; }
+  active=id; render(); window.scrollTo(0,0);
+  const v=document.getElementById('view');
+  if(EZ_DIR && active==='Payments'){ const d=v.querySelector('#pyDir'); if(d){ d.value=EZ_DIR; d.dispatchEvent(new Event('change',{bubbles:true})); } EZ_DIR=''; }
+  if(['Purchases','Sales','Payments','Expenses'].includes(active)){ const f=v.querySelector('form'); if(f){ f.scrollIntoView({behavior:'smooth',block:'start'});
+    const first=[...f.querySelectorAll('select,input')].find(x=>x.type!=='hidden' && x.type!=='date' && !x.disabled && x.offsetParent); if(first) setTimeout(()=>first.focus(),350); } } }
+function ezHomeHTML(){
+  const can = id => auPerm(id)!=='none';
+  const tiles = [
+    ['Purchases','🛒','aPurch','aPurchS','Purchases'], ['Sales','💰','aSale','aSaleS','Sales'],
+    ['Recv','📥','aRecv','aRecvS','Payments'], ['Pay','📤','aPay','aPayS','Payments'],
+    ['Expenses','🧾','aExp','aExpS','Vouchers'], ['Parties','👥','aKhata','aKhataS','Parties'],
+    ['Stock','📦','aStock','aStockS','Stock'], ['DayBook','📅','aDay','aDayS','DayBook'],
+    ['Trial Balance','📊','aRep','aRepS','Trial Balance'] ].filter(x=> x[4]==='DayBook' ? auSecPerm('DayBook')!=='none' : can(x[4]));
+  const {finalCash, finalBanks} = runningBalances();
+  const banks = Object.values(finalBanks).reduce((a,b)=>a+b,0);
+  const toGet = DB.parties.reduce((a,pt)=>a+netRecvOf(pt),0), toPay = DB.parties.reduce((a,pt)=>a+netPayOf(pt),0);
+  let stock=0; try{ stock = stockMovement().filter(r=>r.kind==='own').reduce((a,r)=>a+r.cVal,0); }catch(e){}
+  const td=ezToday(), sold=DB.sales.filter(s=>s.date===td).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0),
+        bought=DB.purchases.filter(p=>p.date===td && !p.opening && !p.jvId).reduce((a,p)=>a+batchCost(p),0);
+  const card=(go,cls,lbl,val,sub)=>`<button type="button" class="ezsum ${cls}" ${go?`data-ez="${go}"`:''}><span class="l">${lbl}</span><span class="v">${fmt(val)}</span>${sub?`<span class="s">${sub}</span>`:''}</button>`;
+  return `<div class="card ezhome">
+    <h2>${ez('quick')}</h2>
+    <div class="eztiles">${tiles.map(x=>`<button type="button" class="eztile" data-ez="${x[0]}"><span class="i">${x[1]}</span><span class="t">${ez(x[2])}</span><span class="s">${ez(x[3])}</span></button>`).join('')}</div>
+  </div>
+  <div class="card"><h2>${ez('glance')} (Rs.)</h2>
+    <div class="ezsums">
+      ${card(can('Cash & Bank')?'Cash & Bank':'','',ez('cashNow'),finalCash,'')}
+      ${DB.banks.length?card(can('Cash & Bank')?'Cash & Bank':'','',ez('bankNow'),banks,''):''}
+      ${card(can('Payments')?'Payments':'','pos',ez('toGet'),toGet,ez('toGetS'))}
+      ${card(can('Payments')?'Payments':'','neg',ez('toPay'),toPay,ez('toPayS'))}
+      ${card(can('Stock')?'Stock':'','',ez('stockNow'),stock,ez('stockNowS'))}
+      ${card(can('Sales')?'Sales':'','',ez('todaySale'),sold,fd(td))}
+      ${card(can('Purchases')?'Purchases':'','',ez('todayPurch'),bought,fd(td))}
+    </div></div>`;
+}
+function ezWrapDash(v){
+  let open=false; try{ open = localStorage.getItem('al_dash_more')==='1'; }catch(e){}
+  const inner=v.innerHTML;
+  v.innerHTML = ezHomeHTML() + `<details class="dashmore" ${open?'open':''}><summary>${ez('fullReport')}</summary><div class="dashmore-in">${inner}</div></details>`;
+  const fb=document.getElementById('filterBar'); if(fb) fb.style.display = open ? '' : 'none';
+  v.querySelector('details.dashmore').addEventListener('toggle', e=>{ try{ localStorage.setItem('al_dash_more', e.target.open?'1':'0'); }catch(_){} if(fb) fb.style.display = e.target.open ? '' : 'none'; });
+  v.querySelectorAll('[data-ez]').forEach(b=>b.onclick=()=>ezGo(b.dataset.ez));
+}
+/* ---------- Roznamcha (day book) ---------- */
+let DAY_D = '';
+function renderDayBook(v){
+  if(!DAY_D) DAY_D = ezToday();
+  const d=DAY_D, tx=runningBalances().tx;
+  let oc=Number(DB.opening.cash)||0, ob=DB.banks.reduce((a,b)=>a+(Number(b.opening)||0),0);
+  tx.forEach(x=>{ if(x.date<d){ if(x.mode==='cash') oc+=x.amt; else ob+=x.amt; } });
+  const day=tx.filter(x=>x.date===d);
+  const sum=(arr,f)=>arr.reduce((a,x)=>a+f(x),0);
+  const ci=sum(day.filter(x=>x.mode==='cash'&&x.amt>0),x=>x.amt), co=-sum(day.filter(x=>x.mode==='cash'&&x.amt<0),x=>x.amt);
+  const bi=sum(day.filter(x=>x.mode!=='cash'&&x.amt>0),x=>x.amt), bo=-sum(day.filter(x=>x.mode!=='cash'&&x.amt<0),x=>x.amt);
+  const cred=[];
+  DB.purchases.filter(p=>p.date===d && p.mode==='credit' && !p.opening && !p.jvId).forEach(p=>cred.push({what:ez('cPurch')+' • '+p.product+' • '+partyName(p.partyId)+(p.invNo?' • '+p.invNo:''), amt:batchCost(p), lot:p.id}));
+  DB.sales.filter(s=>s.date===d && s.mode==='credit').forEach(s=>{ const p=DB.purchases.find(x=>x.id===s.batchId); cred.push({what:ez('cSale')+' • '+(p?p.product:'')+(s.buyerId?' • '+partyName(s.buyerId):'')+(s.invNo?' • '+s.invNo:''), amt:saleNet(s), lot:s.batchId}); });
+  const shift=n=>{ const t0=new Date(d+'T12:00:00'); t0.setDate(t0.getDate()+n); return t0.toISOString().slice(0,10); };
+  v.innerHTML = `<div class="card" id="dayCard">
+    <div class="print-only print-head"><div class="ph-title">${t('appTitle')} — ${ez('dayTitle')}</div><div class="ph-row"><span><b>${fd(d)}</b></span><span>${t('printedOn')}: ${fd(ezToday())}</span></div></div>
+    <h2 style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">📅 ${ez('dayTitle')}
+      <span class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn secondary" id="dbHome" type="button">${ez('back')}</button><button class="btn secondary" id="dbPrint" type="button">${ez('print')}</button></span></h2>
+    <div class="empty no-print" style="margin-bottom:10px;">${ez('dayHint')}</div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+      <button class="btn secondary" id="dbPrev" type="button">${ez('prev')}</button>
+      <input type="date" id="dbDate" value="${d}" style="width:auto;">
+      <button class="btn secondary" id="dbNext" type="button">${ez('next')}</button>
+      <button class="btn secondary" id="dbToday" type="button">${ez('today')}</button></div>
+    <div class="tablewrap"><table class="ezday">
+      <tr><th></th><th>${ez('colOpen')}</th><th>${ez('colIn')}</th><th>${ez('colOut')}</th><th>${ez('colClose')}</th></tr>
+      <tr><td><b>💵 ${ez('rowCash')}</b></td><td class="num">${fmt(oc)}</td><td class="num pos-txt">${fmt(ci)}</td><td class="num neg-txt">${fmt(co)}</td><td class="num" style="font-weight:700;">${fmt(oc+ci-co)}</td></tr>
+      ${DB.banks.length?`<tr><td><b>🏦 ${ez('rowBank')}</b></td><td class="num">${fmt(ob)}</td><td class="num pos-txt">${fmt(bi)}</td><td class="num neg-txt">${fmt(bo)}</td><td class="num" style="font-weight:700;">${fmt(ob+bi-bo)}</td></tr>`:''}
+    </table></div>
+    <h3 style="margin-top:16px;">${ez('cbTbl')}</h3>
+    ${day.length?`<div class="tablewrap"><table><tr><th>${ez('detail')}</th><th>${ez('via')}</th><th>${ez('inCol')}</th><th>${ez('outCol')}</th></tr>
+      ${day.map(x=>`<tr><td>${esc(x.desc)}${x.ref?` <span class="sub">${esc(x.ref)}</span>`:''}</td><td><span class="badge ${modeClass(x.mode)}">${esc(modeLabel(x.mode))}</span></td>
+        <td class="num pos-txt">${x.amt>0?fmt(x.amt):''}</td><td class="num neg-txt">${x.amt<0?fmt(-x.amt):''}</td></tr>`).join('')}
+      <tr><td colspan="2" style="font-weight:700;">${t('total')}</td><td class="num pos-txt" style="font-weight:700;">${fmt(ci+bi)}</td><td class="num neg-txt" style="font-weight:700;">${fmt(co+bo)}</td></tr></table></div>`
+      : `<div class="empty">${ez('noDay')}</div>`}
+    <h3 style="margin-top:16px;">${ez('crTbl')}</h3>
+    ${cred.length?`<div class="tablewrap"><table><tr><th>${ez('detail')}</th><th>${ez('amtCol')}</th></tr>
+      ${cred.map(c=>`<tr><td>${c.lot?`<button class="plink" data-lot="${c.lot}">${esc(c.what)}</button>`:esc(c.what)}</td><td class="num">${fmt(c.amt)}</td></tr>`).join('')}</table></div>`
+      : `<div class="empty">${ez('noDay')}</div>`}
+  </div>`;
+  const go=nd=>{ DAY_D=nd; render(); };
+  v.querySelector('#dbPrev').onclick=()=>go(shift(-1)); v.querySelector('#dbNext').onclick=()=>go(shift(1));
+  v.querySelector('#dbToday').onclick=()=>go(ezToday()); v.querySelector('#dbDate').onchange=e=>{ if(e.target.value) go(e.target.value); };
+  v.querySelector('#dbHome').onclick=()=>{ active = auPerm('Dashboard')!=='none' ? 'Dashboard' : (auFirstTab()||'Dashboard'); render(); window.scrollTo(0,0); };
+  v.querySelectorAll('[data-lot]').forEach(el=>el.onclick=()=>openLot(el.dataset.lot,'DayBook'));
+  v.querySelector('#dbPrint').onclick=()=>{ const card=v.querySelector('#dayCard'); card.classList.add('print-target'); document.body.classList.add('print-one');
+    const done=()=>{ card.classList.remove('print-target'); document.body.classList.remove('print-one'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done); window.print(); setTimeout(done,1500); };
+}
+/* ---------- WhatsApp: send a party their balance ---------- */
+function ezWhatsApp(pt, closeBal, rows){
+  const digits=String(pt.contact||'').replace(/[^0-9]/g,'');
+  let num = digits.startsWith('00') ? digits.slice(2) : digits.startsWith('0') ? '92'+digits.slice(1) : (digits.length===10 && digits.startsWith('3')) ? '92'+digits : digits;
+  if(num.length<10){ num=''; alert(ez('waNoPhone')); }
+  const n=x=>Math.abs(Number(x)||0).toLocaleString('en-US',{maximumFractionDigits:2});
+  const last=rows.slice(-5).map(r=>`${fd(r.date)} — ${r.what}: ${r.dr?'+'+n(r.dr):''}${r.cr?'−'+n(r.cr):''}`).join('\n');
+  const balLine = closeBal>0.004 ? `${ez('waBal')}: Rs. ${n(closeBal)} — ${ez('waTheyOwe')}` : closeBal<-0.004 ? `${ez('waBal')}: Rs. ${n(closeBal)} — ${ez('waWeOwe')}` : ez('waSettled');
+  const msg = `${t('appTitle')}\n${dispName(pt)}\n\n${balLine}\n${last?`\n${ez('waLast')}:\n${last}\n`:''}\n${ez('waThanks')}`;
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg), '_blank');
+}
+
 function renderDashboard(v){
   const {finalCash, finalBanks} = runningBalances();
   const bankTotal = Object.values(finalBanks).reduce((a,b)=>a+b,0);
@@ -2695,6 +2871,7 @@ function renderDashboard(v){
     <h2>${t('openBatches')} <button class="link" data-go="Stock" style="font-weight:400;">${t('tabStock')} ›</button></h2>
     ${renderOpenBatchesTable()}
   </div>`;
+  ezWrapDash(v);
   v.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ if(el.dataset.rsub){ RPT.hist=[]; RPT.sub=el.dataset.rsub; } active = el.dataset.go; render(); window.scrollTo(0,0); });
   v.querySelectorAll('[data-lot]').forEach(el=>el.onclick=e=>{ e.stopPropagation(); openLot(el.dataset.lot,'Dashboard'); });
   v.querySelectorAll('[data-party]').forEach(el=>el.onclick=e=>{ e.stopPropagation(); openParty(el.dataset.party); });
@@ -3673,31 +3850,30 @@ function renderPartyDetail(v){
       <div class="ph-row"><span><b>${esc(dispName(pt))}</b> • ${esc(t(pt.type.toLowerCase()))} • ${esc(ledgerLabel(pt.ledger))}${pt.contact?' • '+esc(pt.contact):''}</span>
         <span>${t('printedOn')}: ${fd(new Date().toISOString().slice(0,10))}</span></div>
       <div class="ph-row"><span>${t('periodLbl')}: ${fOn()? [FILTER.from?fd(FILTER.from):'…', FILTER.to?fd(FILTER.to):'…'].join(' → ') : t('allDates')}</span>
-        <span>${t('closingBal')}: <b>${fmt(closeBal)}</b> ${closeBal>0.0001?'('+t('theyOwe')+')':closeBal<-0.0001?'('+t('weOwe')+')':'('+t('settled')+')'}</span></div>
+        <span>${t('closingBal')}: <b>${fmt(Math.abs(closeBal))}</b> ${closeBal>0.0001?'('+ez('lena')+' — '+t('theyOwe')+')':closeBal<-0.0001?'('+ez('dena')+' — '+t('weOwe')+')':'('+t('settled')+')'}</span></div>
     </div>
     <h2 style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">${t('ledgerAll')} (Rs.)
-      <button class="btn secondary no-print" id="printLedger" type="button">🖨 ${t('printA4')}</button></h2>
+      <span class="no-print" style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn secondary" id="waLedger" type="button">${ez('wa')}</button><button class="btn secondary" id="printLedger" type="button">🖨 ${t('printA4')}</button></span></h2>
     ${(led.length || openBal) ? `<div class="tablewrap"><table>
-      <thead><tr><th>${t('date')}</th><th>${t('particulars')}</th><th>${t('qty')}</th><th>${rs('rate')}</th><th>${t('via')}</th><th>${rs('debit')}</th><th>${rs('credit')}</th><th>${rs('runBal')}</th></tr></thead><tbody>
+      <thead><tr><th>${t('date')}</th><th>${t('particulars')}</th><th>${t('qty')}</th><th>${rs('rate')}</th><th>${t('via')}</th><th>${ez('drH')}<div class="ezhs">${ez('drS')}</div></th><th>${ez('crH')}<div class="ezhs">${ez('crS')}</div></th><th>${ez('balH')}</th></tr></thead><tbody>
       ${FILTER.from
         ? `<tr style="background:var(--raise);"><td>${fd(FILTER.from)}</td><td style="font-weight:700;">${t('fltBF')}</td><td></td><td></td><td></td>
            <td class="num">${bf>0?fmt(bf):''}</td><td class="num">${bf<0?fmt(-bf):''}</td>
-           <td class="num ${bf>=0?'pos-txt':'neg-txt'}" style="font-weight:700;">${fmt(bf)}</td></tr>`
+           <td class="num">${ezBal(bf,true)}</td></tr>`
         : `<tr style="background:var(--raise);"><td>${obDate?fd(obDate):''}</td><td><b>${t('openingLine')}</b>${[...obVNos].filter(Boolean).length?' <span class="sub">'+esc([...obVNos].join(', '))+'</span>':''}
              ${obPartsTxt && Object.keys(obParts).some(k=>k)?`<div class="sub" style="font-size:.78rem;">${esc(obPartsTxt)}</div>`:''}</td><td></td><td></td><td></td>
            <td class="num">${openBal>0.004?fmt(openBal):'—'}</td><td class="num">${openBal<-0.004?fmt(-openBal):'—'}</td>
-           <td class="num ${openBal>=0?'pos-txt':'neg-txt'}" style="font-weight:700;">${fmt(openBal)}</td></tr>`}
+           <td class="num">${ezBal(openBal,true)}</td></tr>`}
       ${shown.map(r=>`<tr><td>${fd(r.date)}</td>
       <td>${r.lot?`<button class="plink" data-lot="${r.lot}">${esc(r.what)}</button>`:esc(r.what)}</td>
       <td class="num">${esc(r.qtyTxt||'')}</td><td class="num">${esc(r.rateTxt||'')}</td>
       <td><span class="badge ${r.cls}">${esc(r.tag)}</span></td>
       <td class="num">${fmt(r.dr)}</td><td class="num">${fmt(r.cr)}</td>
-      <td class="num ${r.bal>=0?'pos-txt':'neg-txt'}">${fmt(r.bal)}</td></tr>`).join('')}
-      <tr><td colspan="7" style="font-weight:700;text-align:right;">${t('closingBal')}</td>
-      <td class="num ${closeBal>=0?'pos-txt':'neg-txt'}" style="font-weight:700;">${fmt(closeBal)}
-      ${closeBal>0.0001?' ('+t('theyOwe')+')':closeBal<-0.0001?' ('+t('weOwe')+')':' ('+t('settled')+')'}</td></tr>
+      <td class="num">${ezBal(r.bal)}</td></tr>`).join('')}
+      <tr><td colspan="7" style="font-weight:700;text-align:end;">${t('closingBal')}</td>
+      <td class="num">${Math.abs(closeBal)<0.0001?t('settled'):ezBal(closeBal,true)}</td></tr>
       </tbody></table></div>
-      <div class="empty">${t('ledgerNote')}</div>` : `<div class="empty">${t('noLedger')}</div>`}
+      <div class="empty">${ez('ledgerNote2')}</div>` : `<div class="empty">${t('noLedger')}</div>`}
   </div>
   <div class="card"><h2>${t('purchasedFrom')} (Rs.)</h2>
     ${lots.length ? `<div class="tablewrap"><table>
@@ -3758,6 +3934,7 @@ function renderPartyDetail(v){
   v.querySelector('#backBtn').onclick=()=>{ active=partyBackTo; render(); window.scrollTo(0,0); };
   v.querySelectorAll('[data-lot]').forEach(el=>el.onclick=()=>openLot(el.dataset.lot,'PartyDetail'));
   v.querySelectorAll('[data-paylot]').forEach(el=>el.onclick=()=>{ payLotId = (payLotId===el.dataset.paylot)?null:el.dataset.paylot; render(); });
+  const waBtn = v.querySelector('#waLedger'); if(waBtn) waBtn.onclick=()=>ezWhatsApp(pt, closeBal, shown);
   const prBtn = v.querySelector('#printLedger');
   if(prBtn) prBtn.onclick=()=>{
     const card = v.querySelector('#ledgerCard');
